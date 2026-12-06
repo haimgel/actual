@@ -7,6 +7,7 @@ import { mutator } from '#server/mutators';
 import { batchMessages } from '#server/sync';
 import * as monthUtils from '#shared/months';
 
+import { convertAccounts } from './convert';
 import { getBaseCurrency, getRate, isCurrencyCode, rateId } from './rates';
 import { switchBase } from './switch';
 
@@ -23,6 +24,7 @@ export type FxHandlers = {
   'fx-account-currency-set': typeof setAccountCurrency;
   'fx-base-switch': typeof switchBase;
   'fx-rates-latest': typeof latestRates;
+  'fx-accounts-convert': typeof convertAccounts;
 };
 
 export const app = createApp<FxHandlers>();
@@ -30,6 +32,7 @@ app.method('fx-rates-set', mutator(setRates));
 app.method('fx-account-currency-set', mutator(setAccountCurrency));
 app.method('fx-base-switch', mutator(switchBase));
 app.method('fx-rates-latest', latestRates);
+app.method('fx-accounts-convert', mutator(convertAccounts));
 
 function validateRate(input: FxRateInput): string | null {
   if (
