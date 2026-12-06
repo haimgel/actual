@@ -457,7 +457,7 @@ export async function getCategoryWeeklyAverage({
   // Same filters as the `sum-amount` cells so weekly and monthly averages
   // agree on which transactions count.
   const total = await db.first<{ amount: number | null }>(
-    `SELECT SUM(t.amount) AS amount
+    `SELECT SUM(t.amount_base) AS amount
        FROM v_transactions_internal_alive t
        LEFT JOIN accounts a ON a.id = t.account
       WHERE t.category = ?

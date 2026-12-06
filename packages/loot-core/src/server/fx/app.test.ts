@@ -1,6 +1,9 @@
 import { aqlQuery } from '#server/aql';
+import { createAllBudgets } from '#server/budget/base';
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
+import * as sheet from '#server/sheet';
+import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
 
 import { app } from './app';
@@ -34,6 +37,14 @@ function converted(id: string) {
     }
   );
 }
+
+// Keeps the months createAllBudgets builds few
+beforeEach(() => {
+  global.currentMonth = '2024-03';
+});
+afterEach(() => {
+  global.currentMonth = null;
+});
 
 beforeEach(async () => {
   await global.emptyDatabase()();
@@ -243,6 +254,38 @@ describe('fx-account-currency-set', () => {
         currency: 'EUR',
       }),
     ).toEqual({ error: 'no-base' });
+  });
+});
+
+describe('budget figures', () => {
+  async function spent(month: string) {
+    await sheet.waitOnSpreadsheet();
+    return sheet
+      .get()
+      .getCellValue(monthUtils.sheetForMonth(month), 'sum-amount-food');
+  }
+
+  beforeEach(async () => {
+    await sheet.loadSpreadsheet(db);
+  });
+
+  it('converts spending, and follows a rate that arrives later', async () => {
+    await addTransaction('cad', '2024-01-10', -500);
+    await addTransaction('usd', '2024-01-10', -1000);
+    await createAllBudgets();
+    expect(await spent('2024-01')).toBe(-500 - 1400);
+
+    await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-01-08',
+          rate: 1.5,
+        },
+      ],
+    });
+    expect(await spent('2024-01')).toBe(-500 - 1500);
   });
 });
 

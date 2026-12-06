@@ -349,7 +349,7 @@ async function fetchAccountBalance(accountId: string): Promise<number> {
   try {
     const balanceQuery = q('transactions')
       .filter({ account: accountId })
-      .calculate({ $sum: '$amount' });
+      .calculate({ $sum: '$amount_now' });
     const { data } = await send('query', balanceQuery.serialize());
     return integerToAmount(data || 0, 2);
   } catch (err) {
@@ -427,7 +427,7 @@ export async function buildFilteredTransactionsQuery(
 async function fetchQuerySum(config: QueryConfig): Promise<number> {
   try {
     const transQuery = await buildFilteredTransactionsQuery(config);
-    const summedQuery = transQuery.calculate({ $sum: '$amount' });
+    const summedQuery = transQuery.calculate({ $sum: '$amount_base' });
     const { data } = await send('query', summedQuery.serialize());
     return data || 0;
   } catch (err) {

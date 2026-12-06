@@ -48,7 +48,7 @@ export function makeQuery(
     { accountOffBudget: { $id: '$account.offbudget' } },
     { payee: { $id: '$payee.id' } },
     { transferAccount: { $id: '$payee.transfer_acct.id' } },
-    { amount: { $sum: '$amount' } },
+    { amount: { $sum: '$amount_base' } },
   ];
 
   if (groupBy === 'Tag') {

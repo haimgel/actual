@@ -54,7 +54,7 @@ export function allAccountBalance() {
   return {
     query: q('transactions')
       .filter({ 'account.closed': false })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_now' }),
     name: 'accounts-balance',
   } satisfies Binding<'account', 'accounts-balance'>;
 }
@@ -64,7 +64,7 @@ export function onBudgetAccountBalance() {
     name: `onbudget-accounts-balance`,
     query: q('transactions')
       .filter({ 'account.offbudget': false, 'account.closed': false })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_now' }),
   } satisfies Binding<'account', 'onbudget-accounts-balance'>;
 }
 
@@ -73,7 +73,7 @@ export function offBudgetAccountBalance() {
     name: `offbudget-accounts-balance`,
     query: q('transactions')
       .filter({ 'account.offbudget': true, 'account.closed': false })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_now' }),
   } satisfies Binding<'account', 'offbudget-accounts-balance'>;
 }
 
@@ -82,7 +82,7 @@ export function closedAccountBalance() {
     name: `closed-accounts-balance`,
     query: q('transactions')
       .filter({ 'account.closed': true })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_now' }),
   } satisfies Binding<'account', 'closed-accounts-balance'>;
 }
 
@@ -99,7 +99,7 @@ export function accountGroupBalance(
         'account.closed': false,
       })
       .options({ splits: 'none' })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_now' }),
   } satisfies Binding<'account', `account-group-balance-${string}`>;
 }
 
@@ -115,7 +115,7 @@ export function categoryBalance(
         date: { $transform: '$month', $eq: month },
       })
       .options({ splits: 'inline' })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_base' }),
   } satisfies Binding<'category', 'balance'>;
 }
 
@@ -132,7 +132,7 @@ export function categoryBalanceCleared(
         cleared: true,
       })
       .options({ splits: 'inline' })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_base' }),
   } satisfies Binding<'category', 'balanceCleared'>;
 }
 
@@ -149,14 +149,14 @@ export function categoryBalanceUncleared(
         cleared: false,
       })
       .options({ splits: 'inline' })
-      .calculate({ $sum: '$amount' }),
+      .calculate({ $sum: '$amount_base' }),
   } satisfies Binding<'category', 'balanceUncleared'>;
 }
 
 export function uncategorizedBalance<SheetName extends SheetNames>() {
   return {
     name: 'uncategorized-balance',
-    query: uncategorizedTransactions().calculate({ $sum: '$amount' }),
+    query: uncategorizedTransactions().calculate({ $sum: '$amount_base' }),
   } satisfies Binding<SheetName, 'uncategorized-balance'>;
 }
 

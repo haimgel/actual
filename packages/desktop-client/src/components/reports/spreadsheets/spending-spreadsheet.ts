@@ -221,7 +221,7 @@ export function createSpendingSpreadsheet({
           .groupBy([{ $id: '$category' }])
           .select([
             { category: { $id: '$category' } },
-            { amount: { $sum: '$amount' } },
+            { amount: { $sum: '$amount_base' } },
           ]),
       ).then(({ data }) => data),
     ]);

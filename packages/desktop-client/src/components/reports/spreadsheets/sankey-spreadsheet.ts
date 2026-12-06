@@ -682,7 +682,7 @@ async function fetchCategoryData(
               .select([
                 { accountId: { $id: '$account.id' } },
                 { accountName: { $id: '$account.name' } },
-                { amount: { $sum: '$amount' } },
+                { amount: { $sum: '$amount_base' } },
                 { payeeId: { $id: '$payee.id' } },
                 { payeeName: { $id: '$payee.name' } },
               ]),
@@ -786,7 +786,7 @@ async function fetchTransferData(
       .filter({ transfer_id: { $ne: null }, 'account.offbudget': false })
       .select([
         { id: 'id' },
-        { amount: 'amount' },
+        { amount: 'amount_base' },
         { accountId: { $id: '$account.id' } },
         { accountName: { $id: '$account.name' } },
         { transfer_id: 'transfer_id' },

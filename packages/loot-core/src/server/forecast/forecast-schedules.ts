@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 
 import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
+import { valueNow } from '#server/fx/rates';
 import { runRules } from '#server/transactions/transaction-rules';
 import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
@@ -252,7 +253,7 @@ export async function buildFutureScheduleOccurrences(
       occurrences.push({
         accountId: sourceTransaction.account,
         transactionId: sourceTransaction.id,
-        amount: sourceTransaction.amount,
+        amount: valueNow(sourceTransaction.amount, sourceTransaction.account),
         scheduleId: schedule.id,
         scheduleName,
         occurrenceDate: date,
@@ -315,7 +316,7 @@ export async function buildFutureScheduleOccurrences(
       occurrences.push({
         accountId: transferTransaction.account,
         transactionId: transferTransaction.id,
-        amount: transferTransaction.amount,
+        amount: valueNow(-sourceTransaction.amount, sourceTransaction.account),
         scheduleId: schedule.id,
         scheduleName,
         occurrenceDate: date,

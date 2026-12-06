@@ -2,6 +2,7 @@
 
 import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
+import { valueNow } from '#server/fx/rates';
 import { fromDateRepr } from '#server/models';
 import { collectFormulasFromActions } from '#server/rules/balanceOfFormula';
 import { getRuleForSchedule } from '#server/schedules/app';
@@ -78,8 +79,11 @@ export async function createScheduleList(
         : null;
     const rule = await getRuleForSchedule(sid);
     const conditions = rule.serialize().conditions;
-    const { date: dateConditions, amount: amountCondition } =
-      extractScheduleConds(conditions);
+    const {
+      date: dateConditions,
+      amount: amountCondition,
+      account: accountCondition,
+    } = extractScheduleConds(conditions);
     // The amount condition can be removed from a schedule's rule on the Rules
     // page. The Schedules page shows such a schedule as 0, so budget it as 0
     // too. There is then nothing to adjust, and a fixed adjustment can't tell
@@ -160,11 +164,16 @@ export async function createScheduleList(
 
     // Unless the current category is relevant to the schedule, target the post-rule amount.
     const sign = category.is_income ? 1 : -1;
+    const nativeAmount = categorySubtransactions?.length
+      ? categorySubtransactions.reduce((acc, t) => acc + t.amount, 0)
+      : (postRuleAmount ?? scheduleAmount);
+    // Budgets are in the base currency; a schedule in a foreign account is
+    // valued at the latest rate
     const target =
       sign *
-      (categorySubtransactions?.length
-        ? categorySubtransactions.reduce((acc, t) => acc + t.amount, 0)
-        : (postRuleAmount ?? scheduleAmount));
+      (accountCondition?.value
+        ? valueNow(nativeAmount, accountCondition.value)
+        : nativeAmount);
 
     const target_interval = dateConditions.value.interval
       ? dateConditions.value.interval
@@ -488,7 +497,7 @@ export async function buildMonthlyOutflow(
           'account.offbudget': false,
           date: [{ $gte: windowStart }, { $lt: postedEnd }],
         })
-        .select(['amount', 'date', 'schedule']),
+        .select([{ amount: 'amount_base' }, 'date', 'schedule']),
     ));
   }
 
@@ -623,7 +632,7 @@ export async function buildMonthlyOutflow(
         'account.offbudget': false,
         date: [{ $gte: unlinkedStart }, { $lt: windowEnd }],
       })
-      .select(['amount', 'date']),
+      .select([{ amount: 'amount_base' }, 'date']),
   );
 
   for (const transaction of unlinkedTransactions) {

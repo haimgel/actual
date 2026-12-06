@@ -15,6 +15,8 @@ import { Area, AreaChart, Tooltip as RechartsTooltip, YAxis } from 'recharts';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useRechartsAnimation } from '#components/reports/chart-theme';
 import { LoadingIndicator } from '#components/reports/LoadingIndicator';
+import { sumField } from '#hooks/useAccountCurrency';
+import { useAccounts } from '#hooks/useAccounts';
 import { useLocale } from '#hooks/useLocale';
 import * as query from '#queries';
 import { liveQuery } from '#queries/liveQuery';
@@ -38,6 +40,8 @@ export function BalanceHistoryGraph({
     Array<{ date: string; balance: number }>
   >([]);
   const [loading, setLoading] = useState(true);
+  const { data: accounts = [] } = useAccounts();
+  const field = sumField(accounts, accountId);
   const [hoveredValue, setHoveredValue] = useState<{
     date: string;
     balance: number;
@@ -74,7 +78,7 @@ export function BalanceHistoryGraph({
       .filter({
         date: { $lt: monthUtils.firstDayOfMonth(startDate) },
       })
-      .calculate({ $sum: '$amount' });
+      .calculate({ $sum: field });
     const monthlyTotalsQuery = query
       .transactions(accountId)
       .filter({
@@ -84,7 +88,7 @@ export function BalanceHistoryGraph({
         ],
       })
       .groupBy({ $month: '$date' })
-      .select([{ date: { $month: '$date' } }, { amount: { $sum: '$amount' } }]);
+      .select([{ date: { $month: '$date' } }, { amount: { $sum: field } }]);
 
     const startingBalanceLive: ReturnType<typeof liveQuery<number>> = liveQuery(
       startingBalanceQuery,
@@ -120,7 +124,7 @@ export function BalanceHistoryGraph({
       startingBalanceLive?.unsubscribe();
       monthlyTotalsLive?.unsubscribe();
     };
-  }, [accountId, locale]);
+  }, [accountId, field, locale]);
 
   // Process data when both startingBalance and monthlyTotals are available
   useEffect(() => {

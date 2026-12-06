@@ -131,7 +131,13 @@ export function createSpreadsheet(
                 transfer_id: { $ne: null },
                 date: { $lte: endDate },
               })
-              .select(['id', 'account', 'amount', 'date', 'transfer_id']),
+              .select([
+                'id',
+                'account',
+                { amount: 'amount_now' },
+                'date',
+                'transfer_id',
+              ]),
           ).then(({ data }: { data: TransferLeg[] }) => data);
 
     const accountDataPromise = Promise.all(
@@ -144,7 +150,7 @@ export function createSpreadsheet(
                 account: acct.id,
                 date: { $lt: startDate },
               })
-              .calculate({ $sum: '$amount' }),
+              .calculate({ $sum: '$amount_now' }),
           ).then(({ data }) => data),
 
           aqlQuery(
@@ -175,7 +181,7 @@ export function createSpreadsheet(
                         ? 'date'
                         : { $month: '$date' },
                 },
-                { amount: { $sum: '$amount' } },
+                { amount: { $sum: '$amount_now' } },
               ]),
           ).then(({ data }) => data),
         ]);
@@ -234,7 +240,13 @@ export function createSpreadsheet(
             account: { $oneof: accountIds },
             transfer_id: { $ne: null },
           })
-          .select(['id', 'account', 'amount', 'date', 'transfer_id']),
+          .select([
+            'id',
+            'account',
+            { amount: 'amount_now' },
+            'date',
+            'transfer_id',
+          ]),
       ).then(({ data }: { data: TransferLeg[] }) => data);
       allTransferLegs = [...transferLegs, ...counterpartLegs];
     }
