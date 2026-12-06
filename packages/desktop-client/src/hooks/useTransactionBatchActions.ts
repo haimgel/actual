@@ -20,6 +20,7 @@ import type {
   TransactionEntity,
 } from '@actual-app/core/types/models';
 
+import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import { pushModal } from '#modals/modalsSlice';
 import type {
   ConfirmTransactionEditReason,
@@ -78,6 +79,7 @@ type BatchUnlinkScheduleProps = {
 export function useTransactionBatchActions() {
   const dispatch = useDispatch();
   const { t } = useTranslation();
+  const currencyOf = useAccountCurrency();
 
   const onBatchEdit = async ({ name, ids, onSuccess }: BatchEditProps) => {
     const { data } = await aqlQuery(
@@ -530,7 +532,10 @@ export function useTransactionBatchActions() {
       );
       const [fromTrans, toTrans] = transactions;
 
-      if (transactions.length === 2 && validForTransfer(fromTrans, toTrans)) {
+      if (
+        transactions.length === 2 &&
+        validForTransfer(fromTrans, toTrans, currencyOf)
+      ) {
         const fromPayee = payees.find(
           p => p.transfer_acct === fromTrans.account,
         );

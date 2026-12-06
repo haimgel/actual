@@ -14,6 +14,7 @@ import { validForTransfer } from '@actual-app/core/shared/transfer';
 import type { TransactionEntity } from '@actual-app/core/types/models';
 
 import { SelectedItemsButton } from '#components/table';
+import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import { useSchedules } from '#hooks/useSchedules';
 import { useSelectedItems } from '#hooks/useSelected';
 import { pushModal } from '#modals/modalsSlice';
@@ -68,6 +69,7 @@ export function SelectedTransactionsButton({
   onMergeTransactions,
 }: SelectedTransactionsButtonProps) {
   const { t } = useTranslation();
+  const currencyOf = useAccountCurrency();
   const dispatch = useDispatch();
   const selectedItems = useSelectedItems();
   const selectedIds = useMemo(() => [...selectedItems], [selectedItems]);
@@ -132,8 +134,8 @@ export function SelectedTransactionsButton({
       return false;
     }
     const [fromTrans, toTrans] = twoTransactions;
-    return validForTransfer(fromTrans, toTrans);
-  }, [twoTransactions]);
+    return validForTransfer(fromTrans, toTrans, currencyOf);
+  }, [twoTransactions, currencyOf]);
 
   const canMerge = useMemo(() => {
     return Boolean(

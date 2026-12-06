@@ -33,6 +33,7 @@ import {
 import { makeAmountFullStyle } from '#components/budget/util';
 import { TransferDirectionIcon } from '#components/common/TransferDirectionIcon';
 import { AccountAmount } from '#components/fx/AccountCurrency';
+import { OtherLeg } from '#components/fx/OtherLeg';
 import { useAccount } from '#hooks/useAccount';
 import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import { useCachedSchedules } from '#hooks/useCachedSchedules';
@@ -234,6 +235,10 @@ export function TransactionListItem({
                 >
                   {displayPayee || t('(No payee)')}
                 </TextOneLine>
+                <OtherLeg
+                  transaction={transaction}
+                  otherAccountId={transferAccount?.id}
+                />
               </View>
               {isPreview ? (
                 <Status status={previewStatus} isSplit={isParent || isChild} />

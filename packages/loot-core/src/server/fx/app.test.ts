@@ -3,6 +3,8 @@ import { createAllBudgets } from '#server/budget/base';
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
 import * as sheet from '#server/sheet';
+import { batchUpdateTransactions } from '#server/transactions';
+import * as transfer from '#server/transactions/transfer';
 import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
 
@@ -257,6 +259,15 @@ describe('fx-account-currency-set', () => {
   });
 });
 
+describe('moving transactions', () => {
+  it('refuses a move to an account in another currency', async () => {
+    const id = await addTransaction('cad', '2024-01-02', -1000);
+    await expect(
+      batchUpdateTransactions({ updated: [{ id, account: 'usd' }] }),
+    ).rejects.toThrow('another currency');
+  });
+});
+
 describe('budget figures', () => {
   async function spent(month: string) {
     await sheet.waitOnSpreadsheet();
@@ -286,6 +297,106 @@ describe('budget figures', () => {
       ],
     });
     expect(await spent('2024-01')).toBe(-500 - 1500);
+  });
+});
+
+describe('transfers across currencies', () => {
+  beforeEach(async () => {
+    await db.insertPayee({ name: '', transfer_acct: 'cad' });
+  });
+
+  async function amounts() {
+    return db.runQuery<{ account: string; amount: number }>(
+      'SELECT acct AS account, amount FROM transactions WHERE tombstone = 0 ORDER BY acct',
+      [],
+      true,
+    );
+  }
+
+  it('starts the other leg at 0 and never mirrors an amount onto it', async () => {
+    const toUsd = await db.insertPayee({ name: '', transfer_acct: 'usd' });
+    const transaction = {
+      id: 'leg',
+      account: 'cad',
+      amount: -1400,
+      payee: toUsd,
+      date: '2024-01-10',
+    };
+    await db.insertTransaction(transaction);
+    await transfer.onInsert(transaction);
+    expect(await amounts()).toEqual([
+      { account: 'cad', amount: -1400 },
+      { account: 'usd', amount: 0 },
+    ]);
+
+    const updated = { ...(await db.getTransaction('leg')), amount: -1500 };
+    await db.updateTransaction(updated);
+    await transfer.onUpdate(updated);
+    expect(await amounts()).toEqual([
+      { account: 'cad', amount: -1500 },
+      { account: 'usd', amount: 0 },
+    ]);
+  });
+
+  it('mirrors within one currency', async () => {
+    await db.insertAccount({ id: 'cad2', name: 'Savings' });
+    const toSavings = await db.insertPayee({ name: '', transfer_acct: 'cad2' });
+    const transaction = {
+      id: 'leg',
+      account: 'cad',
+      amount: -1000,
+      payee: toSavings,
+      date: '2024-01-10',
+    };
+    await db.insertTransaction(transaction);
+    await transfer.onInsert(transaction);
+    expect(await amounts()).toEqual([
+      { account: 'cad', amount: -1000 },
+      { account: 'cad2', amount: 1000 },
+    ]);
+  });
+
+  it('takes an amount entered the same way as the other leg as the other way', async () => {
+    const toUsd = await db.insertPayee({ name: '', transfer_acct: 'usd' });
+    const transaction = {
+      id: 'leg',
+      account: 'cad',
+      amount: -1400,
+      payee: toUsd,
+      date: '2024-01-10',
+    };
+    await db.insertTransaction(transaction);
+    await transfer.onInsert(transaction);
+    const { transfer_id: other } = await db.getTransaction('leg');
+
+    await batchUpdateTransactions({ updated: [{ id: other, amount: -1000 }] });
+    expect(await amounts()).toEqual([
+      { account: 'cad', amount: -1400 },
+      { account: 'usd', amount: 1000 },
+    ]);
+  });
+
+  it('starts a leg moved into another currency at 0', async () => {
+    await db.insertAccount({ id: 'cad2', name: 'Savings' });
+    const toSavings = await db.insertPayee({ name: '', transfer_acct: 'cad2' });
+    const toUsd = await db.insertPayee({ name: '', transfer_acct: 'usd' });
+    const transaction = {
+      id: 'leg',
+      account: 'cad',
+      amount: -1000,
+      payee: toSavings,
+      date: '2024-01-10',
+    };
+    await db.insertTransaction(transaction);
+    await transfer.onInsert(transaction);
+
+    const repointed = { ...(await db.getTransaction('leg')), payee: toUsd };
+    await db.updateTransaction(repointed);
+    await transfer.onUpdate(repointed);
+    expect(await amounts()).toEqual([
+      { account: 'cad', amount: -1000 },
+      { account: 'usd', amount: 0 },
+    ]);
   });
 });
 

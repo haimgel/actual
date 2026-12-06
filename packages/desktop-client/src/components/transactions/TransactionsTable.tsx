@@ -90,6 +90,7 @@ import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import { TagAutocomplete } from '#components/autocomplete/TagAutocomplete';
 import { TransferDirectionIcon } from '#components/common/TransferDirectionIcon';
 import { AccountAmount } from '#components/fx/AccountCurrency';
+import { OtherLeg } from '#components/fx/OtherLeg';
 import { getStatusProps } from '#components/schedules/StatusBadge';
 import type { StatusTypes } from '#components/schedules/StatusBadge';
 import { DateSelect } from '#components/select/DateSelect';
@@ -869,6 +870,10 @@ function PayeeCell({
                 payeeName
               )}
             </div>
+            <OtherLeg
+              transaction={transaction}
+              otherAccountId={transferAccount?.id}
+            />
           </>
         );
       }}

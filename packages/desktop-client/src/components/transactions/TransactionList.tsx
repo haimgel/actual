@@ -67,7 +67,8 @@ async function saveDiff(diff, learnCategories) {
   });
 
   if (remoteUpdates && remoteUpdates.updated.length > 0) {
-    return { updates: remoteUpdates };
+    // Corrections the server made on write, shaped as applyChanges reads them
+    return remoteUpdates;
   }
   return {};
 }
