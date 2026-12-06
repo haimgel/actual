@@ -20,8 +20,10 @@ afterEach(() => {
   unlisten();
 });
 
+// Computed fields are never synced
 const fieldSchemas = Object.entries(schema.transactions).filter(
-  ([field]) => field !== 'id',
+  ([field, fieldSchema]) =>
+    field !== 'id' && !(fieldSchema as { derived?: boolean }).derived,
 );
 
 function toInternalField(publicField: string) {

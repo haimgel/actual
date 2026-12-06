@@ -1,19 +1,24 @@
 // @ts-strict-ignore
 import { expectSnapshotWithDiffer } from '#mocks/util';
 import * as db from '#server/db';
+import { withoutFxFields } from '#server/fx/schema';
 
 import * as transfer from './transfer';
 
 beforeEach(global.emptyDatabase());
 
-function getAllTransactions() {
-  return db.all<db.DbViewTransaction & { payee_name: db.DbPayee['name'] }>(
+async function getAllTransactions() {
+  const rows = await db.all<
+    db.DbViewTransaction & { payee_name: db.DbPayee['name'] }
+  >(
     `SELECT t.*, p.name as payee_name
        FROM v_transactions t
        LEFT JOIN payees p ON p.id = t.payee
        ORDER BY date DESC, amount DESC, id
      `,
   );
+  // The fork's computed columns are not what these tests check
+  return rows.map(withoutFxFields);
 }
 
 async function prepareDatabase() {

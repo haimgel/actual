@@ -13,6 +13,9 @@ export type TransactionEntity = {
   account: AccountEntity['id'];
   category?: CategoryEntity['id'];
   amount: IntegerAmount;
+  // Read-only, computed by the views: see MULTI_CURRENCY.md
+  amount_base?: IntegerAmount | null;
+  amount_now?: IntegerAmount | null;
   payee?: PayeeEntity['id'] | null;
   notes?: string;
   date: string;
