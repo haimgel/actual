@@ -85,7 +85,8 @@ export function SelectedBalance({
     query: q('transactions')
       .filter({ id: { $oneof: finalIds } })
       .options({ splits: 'all' })
-      .calculate({ $sum: '$amount' }),
+      // Across accounts, valued now in the base
+      .calculate({ $sum: account ? '$amount' : '$amount_now' }),
   });
 
   let scheduleBalance = 0;

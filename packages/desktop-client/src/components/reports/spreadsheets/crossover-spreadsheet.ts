@@ -137,7 +137,7 @@ export function createCrossoverSpreadsheet({
         .groupBy({ $month: '$date' })
         .select([
           { date: { $month: '$date' } },
-          { amount: { $sum: '$amount' } },
+          { amount: { $sum: '$amount_base' } },
         ]);
 
       const { data } = await aqlQuery(query);
@@ -154,7 +154,7 @@ export function createCrossoverSpreadsheet({
             .filter({
               date: { $lte: monthUtils.lastDayOfMonth(start) },
             })
-            .calculate({ $sum: '$amount' }),
+            .calculate({ $sum: '$amount_now' }),
         ).then(({ data }) => (typeof data === 'number' ? data : 0));
         // Get all transactions from the start month onwards for balance calculations
         // We need to exclude the first month since we already have its ending balance as starting
@@ -171,7 +171,7 @@ export function createCrossoverSpreadsheet({
             .groupBy({ $month: '$date' })
             .select([
               { date: { $month: '$date' } },
-              { amount: { $sum: '$amount' } },
+              { amount: { $sum: '$amount_now' } },
             ]),
         ).then(({ data }) => data as MonthlyAgg[]);
 

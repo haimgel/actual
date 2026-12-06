@@ -49,16 +49,28 @@ export function getRate(
   return row?.rate ?? null;
 }
 
-// An account's amount valued in the base currency at the latest rate, for
-// projections. Every account currency has a rate to the base: it is checked
+// The latest rate to the base. Every account currency has one: it is checked
 // when the currency or the base is set, and rates are never deleted.
-export function valueNow(amount: number, accountId: string): number {
+function rateToBase(currency: string): number {
   const base = getBaseCurrency();
-  const currency = getAccountCurrency(accountId);
   const rate = base ? getRate(currency, base) : 1;
   if (rate == null) {
     throw new Error(`No ${currency}:${base} rate`);
   }
-  return Math.round(amount * rate);
+  return rate;
+}
+
+// An account's amount valued at the latest rate, for figures that are not
+// transactions: in `inAccountId`'s currency, or in the base without one.
+export function valueNow(
+  amount: number,
+  accountId: string,
+  inAccountId?: string | null,
+): number {
+  const from = getAccountCurrency(accountId);
+  const to = inAccountId ? getAccountCurrency(inAccountId) : getBaseCurrency();
+  return Math.round(
+    from === to ? amount : (amount * rateToBase(from)) / rateToBase(to),
+  );
 }
 

@@ -13,6 +13,7 @@ import {
 import { getMappings } from '#server/db/mappings';
 import { RuleError } from '#server/errors';
 import { ensureFormulaPreferencesLoaded } from '#server/formulas/bootstrap';
+import { valueNow } from '#server/fx/rates';
 import { requiredFields, toDateRepr } from '#server/models';
 import {
   Action,
@@ -1317,7 +1318,8 @@ export async function getRunningBalanceBeforeTransaction(
       .calculate({ $sum: '$amount' }),
   );
 
-  return balance ?? 0;
+  // In the transaction's currency, which its formulas work in
+  return valueNow(balance ?? 0, accountId, trans.account);
 }
 
 export async function prefetchBalanceOfForTransaction(

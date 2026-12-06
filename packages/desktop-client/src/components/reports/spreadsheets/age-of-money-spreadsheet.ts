@@ -532,7 +532,7 @@ export function createAgeOfMoneySpreadsheet({
           ...transferFilter,
           amount: { $gt: 0 },
         })
-        .select(['id', 'date', 'amount']);
+        .select(['id', 'date', { amount: 'amount_base' }]);
     }
 
     // Query for ALL expense transactions up to the end date
@@ -551,7 +551,7 @@ export function createAgeOfMoneySpreadsheet({
           ...transferFilter,
           amount: { $lt: 0 },
         })
-        .select(['id', 'date', 'amount']);
+        .select(['id', 'date', { amount: 'amount_base' }]);
     }
 
     return runAll([makeIncomeQuery(), makeExpenseQuery()], data => {

@@ -195,7 +195,7 @@ export async function getAccounts(
         tombstone: false,
       })
       .groupBy('account')
-      .select(['account', { balance_current: { $sum: '$amount' } }])
+      .select(['account', { balance_current: { $sum: '$amount_now' } }])
       .serialize(),
   );
 

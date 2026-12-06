@@ -1,7 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 
-import { accountBalance } from '#spreadsheet/bindings';
-
+import { accountBalanceNow } from './useLatestRates';
 import { useSpreadsheet } from './useSpreadsheet';
 
 /**
@@ -26,7 +25,7 @@ export function useAccountBalances(
 
     let isMounted = true;
     const unbinds = bindingKey.split(',').map(accountId =>
-      spreadsheet.bind('__global', accountBalance(accountId), result => {
+      spreadsheet.bind('__global', accountBalanceNow(accountId), result => {
         if (!isMounted) {
           return;
         }

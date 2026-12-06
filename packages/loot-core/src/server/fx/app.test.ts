@@ -1,7 +1,12 @@
 import { aqlQuery } from '#server/aql';
+import { createAllBudgets } from '#server/budget/base';
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
+import * as sheet from '#server/sheet';
+import { prefetchBalanceOfForTransaction } from '#server/transactions/transaction-rules';
+import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
+import type { TransactionEntity } from '#types/models';
 
 import { app } from './app';
 
@@ -34,6 +39,14 @@ function converted(id: string) {
     }
   );
 }
+
+// Keeps the months createAllBudgets builds few
+beforeEach(() => {
+  global.currentMonth = '2024-03';
+});
+afterEach(() => {
+  global.currentMonth = null;
+});
 
 beforeEach(async () => {
   await global.emptyDatabase()();
@@ -243,6 +256,69 @@ describe('fx-account-currency-set', () => {
         currency: 'EUR',
       }),
     ).toEqual({ error: 'no-base' });
+  });
+});
+
+describe('budget figures', () => {
+  async function spent(month: string) {
+    await sheet.waitOnSpreadsheet();
+    return sheet
+      .get()
+      .getCellValue(monthUtils.sheetForMonth(month), 'sum-amount-food');
+  }
+
+  beforeEach(async () => {
+    await sheet.loadSpreadsheet(db);
+  });
+
+  it('converts spending, and follows a rate that arrives later', async () => {
+    await addTransaction('cad', '2024-01-10', -500);
+    await addTransaction('usd', '2024-01-10', -1000);
+    await createAllBudgets();
+    expect(await spent('2024-01')).toBe(-500 - 1400);
+
+    await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-01-08',
+          rate: 1.5,
+        },
+      ],
+    });
+    expect(await spent('2024-01')).toBe(-500 - 1500);
+  });
+});
+
+describe('BALANCE_OF in a rule formula', () => {
+  async function balanceOf(name: string, account: string | undefined) {
+    const accounts = await db.getAccounts();
+    const balances = await prefetchBalanceOfForTransaction(
+      { account, date: '2024-02-01' } as TransactionEntity,
+      new Map(accounts.map(a => [a.id, a])),
+      [`=BALANCE_OF("${name}")`],
+    );
+    return balances.get(name);
+  }
+
+  beforeEach(async () => {
+    await addTransaction('usd', '2024-01-02', 10000);
+    await addTransaction('cad', '2024-01-02', 14000);
+  });
+
+  it("gives the balance in the transaction's currency", async () => {
+    expect(await balanceOf('Checking USD', 'cad')).toBe(14000);
+    expect(await balanceOf('Chequing', 'usd')).toBe(10000);
+  });
+
+  it('leaves a balance in the same currency as it is', async () => {
+    expect(await balanceOf('Checking USD', 'usd')).toBe(10000);
+    expect(await balanceOf('Chequing', 'cad')).toBe(14000);
+  });
+
+  it('uses the base currency without an account', async () => {
+    expect(await balanceOf('Checking USD', undefined)).toBe(14000);
   });
 });
 

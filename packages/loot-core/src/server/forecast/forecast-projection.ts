@@ -172,7 +172,7 @@ function summarizePostedTransactions(
 
   for (const tx of accountTransactions) {
     if (tx.date < forecastStartDate) {
-      summary.startingBalance += tx.amount;
+      summary.startingBalance += tx.amount_now ?? tx.amount;
       continue;
     }
 
@@ -180,7 +180,8 @@ function summarizePostedTransactions(
       continue;
     }
 
-    summary.txsByDay[tx.date] = (summary.txsByDay[tx.date] || 0) + tx.amount;
+    summary.txsByDay[tx.date] =
+      (summary.txsByDay[tx.date] || 0) + (tx.amount_now ?? tx.amount);
   }
 
   return summary;
