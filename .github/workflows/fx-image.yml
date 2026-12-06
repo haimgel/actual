@@ -1,0 +1,118 @@
+name: Build fx image
+
+# The fork's server image, and its @actual-app/api and @actual-app/core packages for the scripts
+# that write to the budget, built when a version tag is pushed: `<upstream release>-fx.<n>`, for
+# example `26.12.0-fx.1`. The image tag and the release both carry that name. No `v` prefix:
+# upstream's own release workflows fire on `v*` tags and would sit queued for Depot runners.
+on:
+  push:
+    tags:
+      - '*-fx.*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      # arm64 is built under emulation on this amd64 runner
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@ce360397dd3f832beb865e1373c09c0e9f86d70a # v4.0.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@030e881283bb7a6894de51c315a6bfe6a94e05cf # v6.0.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/actual
+          tags: type=ref,event=tag
+          flavor: latest=false
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up environment
+        uses: ./.github/actions/setup
+        with:
+          # A published image must not restore a cache another branch wrote
+          cache: 'false'
+      # Upstream's test workflow does not run on this branch
+      - name: Test the fork's changes
+        run: yarn workspace @actual-app/core run vitest --run src/server/fx src/server/transactions src/shared/transfer.test.ts
+        env:
+          ENV: node
+      # The image copies the built server in rather than building it
+      - name: Build server
+        run: yarn build:server
+
+      - name: Build image for testing
+        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
+        with:
+          context: .
+          push: false
+          load: true
+          file: packages/sync-server/docker/ubuntu.Dockerfile
+          tags: actual-server-testing
+
+      - name: Test that the image boots
+        timeout-minutes: 1
+        run: |
+          docker run --detach --network=host --name actual-server actual-server-testing
+          HEALTHCMD=$(yq -r '.services.actual_server.healthcheck.test[1]' packages/sync-server/docker-compose.yml)
+          until docker exec actual-server sh -c "$HEALTHCMD"; do sleep 1; done
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: docker logs actual-server || true
+
+      # The API bundles core at runtime but takes its types from @actual-app/core, so a consumer
+      # needs both, or the fork's handlers are untyped. Core goes in as a peer: pnpm refuses a
+      # dependency of a dependency from a URL, but accepts a peer the consumer lists directly.
+      - name: Build and pack the API
+        run: |
+          yarn build:api
+          node -e '
+            const fs = require("fs"); const f = "packages/api/package.json";
+            const p = JSON.parse(fs.readFileSync(f, "utf8"));
+            p.peerDependencies = { "@actual-app/core": p.dependencies["@actual-app/core"] };
+            delete p.dependencies["@actual-app/core"];
+            fs.writeFileSync(f, JSON.stringify(p, null, 2) + "\n")'
+          yarn workspace @actual-app/core pack --out "$RUNNER_TEMP/actual-app-core.tgz"
+          yarn workspace @actual-app/api pack --out "$RUNNER_TEMP/actual-app-api.tgz"
+
+      # Only the amd64 image is boot-tested; arm64 comes from the same Dockerfile
+      - name: Push image
+        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
+        with:
+          context: .
+          push: true
+          file: packages/sync-server/docker/ubuntu.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      # A re-run of the same tag replaces the assets rather than failing on the existing release
+      - name: Release the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=("$RUNNER_TEMP/actual-app-core.tgz" "$RUNNER_TEMP/actual-app-api.tgz")
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag \
+              --title "$GITHUB_REF_NAME" --notes "@actual-app/api and @actual-app/core built from $GITHUB_SHA"
+          fi
