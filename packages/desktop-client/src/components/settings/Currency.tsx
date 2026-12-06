@@ -3,11 +3,15 @@ import { useTranslation } from 'react-i18next';
 
 import { Select } from '@actual-app/components/select';
 import { theme } from '@actual-app/components/theme';
+import { send } from '@actual-app/core/platform/client/connection';
 import { currencies, getCurrency } from '@actual-app/core/shared/currencies';
 import { css } from '@emotion/css';
 
 import { Checkbox } from '#components/forms';
+import { FxRates } from '#components/fx/FxRates';
 import { useSyncedPref } from '#hooks/useSyncedPref';
+import { addNotification } from '#notifications/notificationsSlice';
+import { useDispatch } from '#redux';
 
 import { SettingsGroup } from './SettingsGroup';
 import { SettingsRow } from './SettingsRow';
@@ -109,7 +113,51 @@ export function CurrencySettings() {
     ];
   });
 
-  const handleCurrencyChange = (code: string) => {
+  const dispatch = useDispatch();
+  const refuse = (error: string, detail: string[] = []) => {
+    dispatch(
+      addNotification({
+        notification: {
+          type: 'error',
+          message: [
+            t('The base currency was not changed:'),
+            error,
+            ...detail,
+          ].join(' '),
+        },
+      }),
+    );
+  };
+
+  // Changing a set base converts every stored budget figure on every device,
+  // so it goes through the server after a confirmation
+  const handleCurrencyChange = async (code: string) => {
+    if (selectedCurrencyCode && code !== selectedCurrencyCode) {
+      if (code === '') {
+        refuse(t('a base currency cannot be cleared once set'));
+        return;
+      }
+      // confirm is not available on iOS
+      if (typeof window.confirm === 'undefined') {
+        refuse(t('switch it from the desktop or web app'));
+        return;
+      }
+      if (
+        !window.confirm(
+          t(
+            'Switch the base currency from {{from}} to {{to}}? This converts every budgeted amount, amount held for next month and budget automation amount, on every device. Close the budget on other devices first.',
+            { from: selectedCurrencyCode, to: code },
+          ),
+        )
+      ) {
+        return;
+      }
+      const result = await send('fx-base-switch', { currency: code });
+      if (result.error) {
+        refuse(result.error, result.detail);
+        return;
+      }
+    }
     setDefaultCurrencyCodePref(code);
     if (code !== '') {
       const cur = getCurrency(code);
@@ -151,7 +199,7 @@ export function CurrencySettings() {
         control={
           <Select
             value={selectedCurrencyCode}
-            onChange={handleCurrencyChange}
+            onChange={code => void handleCurrencyChange(code)}
             options={currencyOptions}
             className={selectButtonClassName}
             style={{ maxWidth: '100%' }}
@@ -188,6 +236,7 @@ export function CurrencySettings() {
           }
         />
       )}
+      {selectedCurrencyCode !== '' && <FxRates base={selectedCurrencyCode} />}
     </SettingsGroup>
   );
 }
