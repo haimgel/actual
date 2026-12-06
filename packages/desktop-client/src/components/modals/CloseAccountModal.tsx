@@ -20,6 +20,7 @@ import { AccountAutocomplete } from '#components/autocomplete/AccountAutocomplet
 import { CategoryAutocomplete } from '#components/autocomplete/CategoryAutocomplete';
 import { Link } from '#components/common/Link';
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
+import { ArrivesAsZero } from '#components/fx/ArrivesAsZero';
 import { MobileSheet } from '#components/mobile/MobileSheet';
 import { MobileSheetActions } from '#components/mobile/MobileSheetActions';
 import { MobileSheetCategoryPicker } from '#components/mobile/MobileSheetCategoryPicker';
@@ -136,6 +137,7 @@ export function CloseAccountModal({
         . To close this account, select a different account to transfer this
         balance to:
       </Trans>
+      <ArrivesAsZero from={account} to={transferAccount} />
     </Paragraph>
   );
 

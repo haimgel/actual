@@ -89,6 +89,7 @@ import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import { TagAutocomplete } from '#components/autocomplete/TagAutocomplete';
 import { TransferDirectionIcon } from '#components/common/TransferDirectionIcon';
 import { AccountAmount } from '#components/fx/AccountCurrency';
+import { OtherLeg } from '#components/fx/OtherLeg';
 import { getStatusProps } from '#components/schedules/StatusBadge';
 import type { StatusTypes } from '#components/schedules/StatusBadge';
 import { DateSelect } from '#components/select/DateSelect';
@@ -111,6 +112,7 @@ import type {
   TableProps,
 } from '#components/table';
 import { useAccountCurrency } from '#hooks/useAccountCurrency';
+import { useAccountsInOtherCurrencies } from '#hooks/useAccountsInOtherCurrencies';
 import {
   SchedulesProvider,
   useCachedSchedules,
@@ -867,6 +869,10 @@ function PayeeCell({
                 payeeName
               )}
             </div>
+            <OtherLeg
+              transaction={transaction}
+              otherAccountId={transferAccount?.id}
+            />
           </>
         );
       }}
@@ -1145,6 +1151,7 @@ const Transaction = memo(function Transaction({
   const isPreview = isPreviewId(transaction.id);
   // Every amount carries its currency's symbol, so none reads as another
   const currency = useAccountCurrency()(transaction.account);
+  const foreignTo = useAccountsInOtherCurrencies();
   const withSymbol = (value: string) =>
     currency && value ? (
       <AccountAmount
@@ -1767,6 +1774,7 @@ const Transaction = memo(function Transaction({
             }) => (
               <AccountAutocomplete
                 includeClosedAccounts={false}
+                hiddenAccounts={foreignTo([originalTransaction])}
                 value={accountId}
                 shouldSaveFromKey={shouldSaveFromKey}
                 clearOnBlur={false}

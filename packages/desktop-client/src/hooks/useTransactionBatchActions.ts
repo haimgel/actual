@@ -20,6 +20,8 @@ import type {
   TransactionEntity,
 } from '@actual-app/core/types/models';
 
+import { useAccountCurrency } from '#hooks/useAccountCurrency';
+import { useAccountsInOtherCurrencies } from '#hooks/useAccountsInOtherCurrencies';
 import { pushModal } from '#modals/modalsSlice';
 import type {
   ConfirmTransactionEditReason,
@@ -78,6 +80,8 @@ type BatchUnlinkScheduleProps = {
 export function useTransactionBatchActions() {
   const dispatch = useDispatch();
   const { t } = useTranslation();
+  const currencyOf = useAccountCurrency();
+  const foreignTo = useAccountsInOtherCurrencies();
 
   const onBatchEdit = async ({ name, ids, onSuccess }: BatchEditProps) => {
     const { data } = await aqlQuery(
@@ -202,6 +206,7 @@ export function useTransactionBatchActions() {
           modal: {
             name: 'account-autocomplete',
             options: {
+              hiddenAccounts: foreignTo(transactions),
               onSelect: accountId => onChange(name, accountId),
             },
           },
@@ -530,7 +535,10 @@ export function useTransactionBatchActions() {
       );
       const [fromTrans, toTrans] = transactions;
 
-      if (transactions.length === 2 && validForTransfer(fromTrans, toTrans)) {
+      if (
+        transactions.length === 2 &&
+        validForTransfer(fromTrans, toTrans, currencyOf)
+      ) {
         const fromPayee = payees.find(
           p => p.transfer_acct === fromTrans.account,
         );

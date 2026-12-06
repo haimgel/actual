@@ -92,6 +92,7 @@ import {
   trackClearedField,
 } from '#components/transactions/table/utils';
 import { useAccounts } from '#hooks/useAccounts';
+import { useAccountsInOtherCurrencies } from '#hooks/useAccountsInOtherCurrencies';
 import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
@@ -658,6 +659,7 @@ const TransactionEditInner = memo<TransactionEditInnerProps>(
     const { t } = useTranslation();
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const foreignTo = useAccountsInOtherCurrencies();
     const [showHiddenCategories] = useLocalPref('budget.showHiddenCategories');
     const [upcomingLength = DEFAULT_UPCOMING_SCHEDULE_DAYS] = useSyncedPref(
       'upcomingScheduledTransactionLength',
@@ -1013,6 +1015,7 @@ const TransactionEditInner = memo<TransactionEditInnerProps>(
                   modal: {
                     name: 'account-autocomplete',
                     options: {
+                      hiddenAccounts: foreignTo([transactionToEdit]),
                       onSelect: accountId => {
                         void onUpdateInner(transactionToEdit, name, accountId);
                       },
@@ -1079,6 +1082,7 @@ const TransactionEditInner = memo<TransactionEditInnerProps>(
       [
         categoryGroups,
         dispatch,
+        foreignTo,
         onUpdateInner,
         onClearActiveEdit,
         onRequestActiveEdit,

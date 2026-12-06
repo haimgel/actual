@@ -17,12 +17,11 @@ import { useHover } from 'usehooks-ts';
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
-import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import { useCachedSchedules } from '#hooks/useCachedSchedules';
 import { useFormat } from '#hooks/useFormat';
+import { useValueNow } from '#hooks/useLatestRates';
 import { useSelectedItems } from '#hooks/useSelected';
 import { useSheetValue } from '#hooks/useSheetValue';
-import { useSyncedPref } from '#hooks/useSyncedPref';
 import type { Binding } from '#spreadsheet';
 
 type DetailedBalanceProps = {
@@ -94,8 +93,7 @@ export function SelectedBalance({
   let scheduleBalance = 0;
 
   const { isLoading, schedules = [] } = useCachedSchedules();
-  const currencyOf = useAccountCurrency();
-  const [base] = useSyncedPref('defaultCurrencyCode');
+  const valueNow = useValueNow();
 
   if (isLoading) {
     return null;
@@ -112,16 +110,16 @@ export function SelectedBalance({
       if (schedule._amountOp === 'isbetween') {
         isExactBalance = false;
       }
-      // Previews are not converted, so a foreign one cannot join a sum
-      if (!account && currencyOf(schedule._account) !== (base || null)) {
+      const nativeAmount = getScheduledAmount(schedule._amount);
+      const amount = valueNow(nativeAmount, schedule._account, account?.id);
+      if (amount !== nativeAmount) {
         isExactBalance = false;
-        continue;
       }
 
       if (!account || account.id === schedule._account) {
-        scheduleBalance += getScheduledAmount(schedule._amount);
+        scheduleBalance += amount;
       } else {
-        scheduleBalance -= getScheduledAmount(schedule._amount);
+        scheduleBalance -= amount;
       }
     }
   }

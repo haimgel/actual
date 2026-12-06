@@ -44,6 +44,7 @@ import {
   FLOATING_ACTION_BAR_HEIGHT,
   FloatingActionBar,
 } from '#components/mobile/FloatingActionBar';
+import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategoriesById } from '#hooks/useCategories';
 import { useLocale } from '#hooks/useLocale';
@@ -356,6 +357,7 @@ function SelectedTransactionsFloatingActionBar({
   const navigate = useNavigate();
   const { data: accounts = [] } = useAccounts();
   const accountsById = useMemo(() => groupById(accounts), [accounts]);
+  const currencyOf = useAccountCurrency();
 
   const { data: payees = [] } = usePayees();
   const payeesById = useMemo(() => groupById(payees), [payees]);
@@ -398,8 +400,8 @@ function SelectedTransactionsFloatingActionBar({
       return false;
     }
     const [fromTrans, toTrans] = twoTransactions;
-    return validForTransfer(fromTrans, toTrans);
-  }, [twoTransactions]);
+    return validForTransfer(fromTrans, toTrans, currencyOf);
+  }, [twoTransactions, currencyOf]);
 
   const canMerge = useMemo(() => {
     return Boolean(

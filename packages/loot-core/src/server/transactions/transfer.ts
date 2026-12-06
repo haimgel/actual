@@ -1,5 +1,6 @@
 // @ts-strict-ignore
 import * as db from '#server/db';
+import { counterpartAmount } from '#server/fx/rates';
 
 import { runRules } from './transaction-rules';
 
@@ -60,7 +61,7 @@ export async function addTransfer(transaction, transferredAccount) {
 
   const transferTransaction = {
     account: transferredAccount,
-    amount: -transaction.amount,
+    ...counterpartAmount(transaction, transferredAccount),
     payee: fromPayee,
     date: transaction.date,
     transfer_id: transaction.id,
@@ -127,14 +128,17 @@ export async function updateTransfer(transaction, transferredAccount) {
     // user moved this transaction into another account
     payee: payee.id,
     notes: transaction.notes,
-    amount: -transaction.amount,
+    ...counterpartAmount(transaction, transferredAccount),
     schedule: transaction.schedule,
   });
 
   const categoryCleared = await clearCategory(transaction, transferredAccount);
-  if (categoryCleared) {
-    return { id: transaction.id, category: null };
-  }
+  // The amount as stored, which a cross-currency leg may have had corrected
+  return {
+    id: transaction.id,
+    amount: transaction.amount,
+    ...(categoryCleared ? { category: null } : {}),
+  };
 }
 
 export async function onInsert(transaction) {

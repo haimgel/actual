@@ -12,6 +12,7 @@ import type {
 import * as bindings from '#spreadsheet/bindings';
 
 import { useAccounts } from './useAccounts';
+import { useValuedPreviews } from './useLatestRates';
 import { usePayees } from './usePayees';
 import { usePreviewTransactions } from './usePreviewTransactions';
 import { useSheetValue } from './useSheetValue';
@@ -82,7 +83,7 @@ export function useAccountPreviewTransactions({
   const [showBalances] = useSyncedPref(`show-balances-${accountId}`);
 
   const {
-    previewTransactions: allPreviewTransactions,
+    previewTransactions: nativePreviewTransactions,
     runningBalances: allRunningBalances,
     isLoading,
     error,
@@ -93,6 +94,10 @@ export function useAccountPreviewTransactions({
       startingBalance: accountBalanceValue ?? 0,
     },
   });
+  const allPreviewTransactions = useValuedPreviews(
+    nativePreviewTransactions,
+    accountId,
+  );
 
   return useMemo(() => {
     if (!accountId) {
