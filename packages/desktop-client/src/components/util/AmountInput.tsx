@@ -17,7 +17,7 @@ import { View } from '@actual-app/components/view';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
 import { css, cx } from '@emotion/css';
 
-import { useFormat } from '#hooks/useFormat';
+import { useNativeFormat } from '#components/fx/AccountCurrency';
 import { useMergedRefs } from '#hooks/useMergedRefs';
 
 type AmountInputProps = {
@@ -59,7 +59,7 @@ export function AmountInput({
   disabled = false,
 }: AmountInputProps) {
   const { t } = useTranslation();
-  const format = useFormat();
+  const format = useNativeFormat();
   const [symbol, setSymbol] = useState<'+' | '-'>(() => {
     if (sign) return sign;
     return initialValue === 0 ? zeroSign : initialValue > 0 ? '+' : '-';

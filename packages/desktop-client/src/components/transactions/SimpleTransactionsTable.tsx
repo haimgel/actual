@@ -13,6 +13,7 @@ import {
 } from 'date-fns';
 
 import { FinancialText } from '#components/FinancialText';
+import { useAccountFormat } from '#components/fx/AccountCurrency';
 import { Cell, Field, Row, SelectCell, Table } from '#components/table';
 import { DisplayId } from '#components/util/DisplayId';
 import { useAccount } from '#hooks/useAccount';
@@ -50,13 +51,13 @@ function TransactionRow({
   transaction,
   fields,
   selected,
-  format,
   index,
 }: TransactionRowProps) {
   const { t } = useTranslation();
 
   const { data: category } = useCategory(transaction.category);
   const account = useAccount(transaction.account);
+  const format = useAccountFormat(transaction.account);
 
   const dispatchSelected = useSelectedDispatch();
 
@@ -151,7 +152,7 @@ function TransactionRow({
             );
           case 'amount':
             return (
-              <Field key={i} width={75} style={{ textAlign: 'right' }}>
+              <Field key={i} width={110} style={{ textAlign: 'right' }}>
                 <FinancialText>
                   {format(transaction.amount, 'financial')}
                 </FinancialText>
@@ -263,7 +264,7 @@ export function SimpleTransactionsTable({
                 );
               case 'amount':
                 return (
-                  <Field key={i} width={75} style={{ textAlign: 'right' }}>
+                  <Field key={i} width={110} style={{ textAlign: 'right' }}>
                     <Trans>Amount</Trans>
                   </Field>
                 );

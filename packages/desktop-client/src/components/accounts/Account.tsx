@@ -49,6 +49,7 @@ import { markAccountRead } from '#accounts/accountsSlice';
 import * as reconciliation from '#accounts/reconciliation';
 import { FeatureErrorFallback } from '#components/FeatureErrorFallback';
 import type { SavedFilter } from '#components/filters/SavedFilterMenuButton';
+import { AccountCurrency } from '#components/fx/AccountCurrency';
 import type {
   TransactionTableColumn,
   TransactionTableColumnId,
@@ -2169,7 +2170,17 @@ function AccountHack(props: AccountHackProps) {
   );
 }
 
+// A single account's figures are in its currency; any other view's in the base
 export function Account() {
+  const params = useParams();
+  return (
+    <AccountCurrency accountId={params.id}>
+      <AccountView />
+    </AccountCurrency>
+  );
+}
+
+function AccountView() {
   const params = useParams();
   const location = useLocation();
 

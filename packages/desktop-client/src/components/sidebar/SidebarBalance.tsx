@@ -1,21 +1,28 @@
 import type { CSSProperties } from '@actual-app/components/styles';
 
-import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
+import { AccountCellValue } from '#components/fx/AccountCurrency';
+import { CellValueText } from '#components/spreadsheet/CellValue';
 import type { Binding, SheetFields } from '#spreadsheet';
 
 type SidebarBalanceProps<FieldName extends SheetFields<'account'>> = {
   binding: Binding<'account', FieldName>;
+  accountId?: string;
   style?: CSSProperties;
   testId?: string;
 };
 
 export function SidebarBalance<FieldName extends SheetFields<'account'>>({
   binding,
+  accountId,
   style,
   testId,
 }: SidebarBalanceProps<FieldName>) {
   return (
-    <CellValue<'account', FieldName> binding={binding} type="financial">
+    <AccountCellValue<'account', FieldName>
+      accountId={accountId}
+      binding={binding}
+      type="financial"
+    >
       {props => (
         <CellValueText<'account', FieldName>
           {...props}
@@ -23,6 +30,6 @@ export function SidebarBalance<FieldName extends SheetFields<'account'>>({
           style={{ textAlign: 'right', ...style }}
         />
       )}
-    </CellValue>
+    </AccountCellValue>
   );
 }

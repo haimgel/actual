@@ -13,6 +13,7 @@ import { q } from '@actual-app/core/shared/query';
 import type { DiscoverScheduleEntity } from '@actual-app/core/types/models';
 
 import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
+import { AccountCurrency } from '#components/fx/AccountCurrency';
 import { Field, Row, SelectCell, Table, TableHeader } from '#components/table';
 import { DisplayId } from '#components/util/DisplayId';
 import { useDateFormat } from '#hooks/useDateFormat';
@@ -101,7 +102,9 @@ function DiscoverSchedulesTable({
         <Field width="auto" title={recurDescription} style={{ flex: 1.5 }}>
           {recurDescription}
         </Field>
-        <ScheduleAmountCell amount={item.amount} op={amountOp} />
+        <AccountCurrency accountId={item.account}>
+          <ScheduleAmountCell amount={item.amount} op={amountOp} />
+        </AccountCurrency>
       </Row>
     );
   }

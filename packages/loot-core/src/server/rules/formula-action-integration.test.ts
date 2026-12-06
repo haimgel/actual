@@ -50,7 +50,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
         notes: '',
       });
 
-      expect(transaction.notes).toBe('Interest: $50.00');
+      expect(transaction.notes).toBe('Interest: US$50.00');
     });
 
     it('should use nested IF statements with transaction fields', async () => {
@@ -148,7 +148,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
         notes: '',
       });
 
-      expect(transaction.notes).toBe('AMAZON - -$150.00 on 02/10/2024');
+      expect(transaction.notes).toBe('AMAZON - -US$150.00 on 02/10/2024');
     });
 
     it('should extract parts of text with RIGHT', async () => {
@@ -270,7 +270,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
         notes: '',
       });
 
-      expect(transaction.notes).toBe('Split: -$33.30');
+      expect(transaction.notes).toBe('Split: -US$33.30');
     });
 
     it('should use ABS, MAX for amount calculations', async () => {
@@ -299,7 +299,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
         notes: '',
       });
 
-      expect(transaction.notes).toBe('Fee: $5.00');
+      expect(transaction.notes).toBe('Fee: US$5.00');
     });
 
     it('should use CEILING for rounding up', async () => {
@@ -331,7 +331,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
       });
 
       // CEILING rounds toward positive infinity, so -45.67 rounds to -46
-      expect(transaction.notes).toBe('Rounded: -$46.00');
+      expect(transaction.notes).toBe('Rounded: -US$46.00');
     });
 
     it('should use SQRT for calculations', async () => {
@@ -764,7 +764,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
       });
 
       expect(transaction.notes).toBe(
-        'Payment: -$1,000.00 | Principal: -$800.00 | Interest: -$200.00 | Month: 1',
+        'Payment: -US$1,000.00 | Principal: -US$800.00 | Interest: -US$200.00 | Month: 1',
       );
     });
 
@@ -797,7 +797,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
       });
 
       expect(transaction.notes).toContain('GROCERY');
-      expect(transaction.notes).toContain('$85.00');
+      expect(transaction.notes).toContain('US$85.00');
       expect(transaction.notes).toContain('2/14');
     });
 
@@ -865,7 +865,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
 
       expect(transaction.notes).toContain('Merchant: Amazon');
       expect(transaction.notes).toContain('\n');
-      expect(transaction.notes).toContain('Amount: -$250.00');
+      expect(transaction.notes).toContain('Amount: -US$250.00');
       expect(transaction.notes).toContain('Date: 2024-3-20');
     });
 
@@ -898,9 +898,9 @@ describe('Formula Rule Actions - Integration Tests', () => {
       const lines = transaction.notes?.split('\n');
       expect(lines).toHaveLength(4);
       expect(lines?.[0]).toBe('Transaction Summary');
-      expect(lines?.[1]).toBe('Amount: -$100.00');
-      expect(lines?.[2]).toBe('Tax (10%): -$10.00');
-      expect(lines?.[3]).toBe('Total: -$110.00');
+      expect(lines?.[1]).toBe('Amount: -US$100.00');
+      expect(lines?.[2]).toBe('Tax (10%): -US$10.00');
+      expect(lines?.[3]).toBe('Total: -US$110.00');
     });
   });
 
@@ -1120,7 +1120,7 @@ describe('Formula Rule Actions - Integration Tests', () => {
         notes: '',
       });
 
-      expect(transaction.notes).toContain('Compound: $');
+      expect(transaction.notes).toContain('Compound: US$');
       expect(transaction.notes).toContain('1,795.86');
     });
 

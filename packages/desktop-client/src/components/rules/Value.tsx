@@ -10,11 +10,11 @@ import { format as formatDate, parseISO } from 'date-fns';
 
 import { Link } from '#components/common/Link';
 import { FinancialText } from '#components/FinancialText';
+import { useNativeFormat } from '#components/fx/AccountCurrency';
 import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
 import { useCategories } from '#hooks/useCategories';
 import { useDateFormat } from '#hooks/useDateFormat';
-import { useFormat } from '#hooks/useFormat';
 import { useLocale } from '#hooks/useLocale';
 import { usePayees } from '#hooks/usePayees';
 import { getRecurringDescription } from '#util/schedule';
@@ -40,7 +40,7 @@ export function Value<T>({
   style,
 }: ValueProps<T>) {
   const { t } = useTranslation();
-  const format = useFormat();
+  const format = useNativeFormat();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const { data: payees } = usePayees();
   const {

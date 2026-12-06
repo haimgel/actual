@@ -34,6 +34,7 @@ import { css } from '@emotion/css';
 
 import { useMoveAccountMutation, useSyncAndDownloadMutation } from '#accounts';
 import { isAccountFailedSync } from '#accounts/syncStatus';
+import { AccountCellValue } from '#components/fx/AccountCurrency';
 import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
 import { MobilePageHeader, Page } from '#components/Page';
@@ -291,7 +292,11 @@ function AccountListItem({
           >
             {account.name}
           </TextOneLine>
-          <CellValue binding={getBalanceQuery(account.id)} type="financial">
+          <AccountCellValue
+            accountId={account.id}
+            binding={getBalanceQuery(account.id)}
+            type="financial"
+          >
             {props => (
               <CellValueText<'account', 'balance'>
                 {...props}
@@ -304,7 +309,7 @@ function AccountListItem({
                 data-testid="account-balance"
               />
             )}
-          </CellValue>
+          </AccountCellValue>
         </Button>
       )}
     </ListBoxItem>

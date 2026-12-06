@@ -23,6 +23,7 @@ import {
 } from '#accounts';
 import { markAccountRead } from '#accounts/accountsSlice';
 import * as reconciliation from '#accounts/reconciliation';
+import { AccountCurrency } from '#components/fx/AccountCurrency';
 import { ReconcilingBanner } from '#components/mobile/accounts/ReconcilingBanner';
 import { TransactionListWithBalances } from '#components/mobile/transactions/TransactionListWithBalances';
 import { useAccountPreviewTransactions } from '#hooks/useAccountPreviewTransactions';
@@ -54,9 +55,11 @@ export function AccountTransactions({
   );
 
   return (
-    <SchedulesProvider query={schedulesQuery}>
-      <TransactionListWithPreviews account={account} />
-    </SchedulesProvider>
+    <AccountCurrency accountId={account.id}>
+      <SchedulesProvider query={schedulesQuery}>
+        <TransactionListWithPreviews account={account} />
+      </SchedulesProvider>
+    </AccountCurrency>
   );
 }
 

@@ -16,6 +16,7 @@ import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
 import { Command } from 'cmdk';
 
+import { AccountCellValue } from '#components/fx/AccountCurrency';
 import { getSidebarMenuItemPath } from '#components/sidebar/sidebarMenu';
 import { useSidebarMenuItemDetails } from '#components/sidebar/useSidebarMenuItemDetails';
 import { useAccounts } from '#hooks/useAccounts';
@@ -33,7 +34,7 @@ import {
   onBudgetAccountBalance,
 } from '#spreadsheet/bindings';
 
-import { CellValue, CellValueText } from './spreadsheet/CellValue';
+import { CellValueText } from './spreadsheet/CellValue';
 import { useTour } from './tour/TourProvider';
 
 type SearchableItem = {
@@ -63,9 +64,11 @@ function BalanceRow<
   FieldName extends SheetFields<SheetName>,
 >({
   label,
+  accountId,
   binding,
 }: {
   label: string;
+  accountId?: string;
   binding: Binding<SheetName, FieldName>;
 }) {
   return (
@@ -78,14 +81,18 @@ function BalanceRow<
       }}
     >
       <Text>{label}</Text>
-      <CellValue binding={binding} type="financial">
+      <AccountCellValue
+        accountId={accountId}
+        binding={binding}
+        type="financial"
+      >
         {props => (
           <CellValueText
             {...props}
             style={{ ...styles.tnum, whiteSpace: 'nowrap', opacity: 0.9 }}
           />
         )}
-      </CellValue>
+      </AccountCellValue>
     </View>
   );
 }
@@ -204,6 +211,7 @@ export function CommandBar() {
           content: (
             <BalanceRow<'account', 'balance'>
               label={account.name}
+              accountId={account.id}
               binding={accountBalance(account.id)}
             />
           ),

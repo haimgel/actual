@@ -196,6 +196,7 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
                 <Text style={styles.visuallyHidden}>{statusLabel}</Text>
               )}
               <SidebarBalance
+                accountId={account.id}
                 binding={bindings.accountBalance(account.id)}
                 style={{
                   fontSize: 12,

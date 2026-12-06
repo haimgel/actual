@@ -46,6 +46,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
 import { FinancialText } from '#components/FinancialText';
+import { useAccountFormat } from '#components/fx/AccountCurrency';
 import { calculatorScrollRoomClassName } from '#components/mobile/transactions/CalculatorKeyboard';
 import { ScheduleCalculatorAmountInput } from '#components/schedules/ScheduleCalculatorAmountInput';
 import { StatusBadge } from '#components/schedules/StatusBadge';
@@ -60,7 +61,6 @@ import { DisplayId } from '#components/util/DisplayId';
 import { GenericInput } from '#components/util/GenericInput';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
-import { useFormat } from '#hooks/useFormat';
 import { useSchedules } from '#hooks/useSchedules';
 import { SelectedProvider, useSelected } from '#hooks/useSelected';
 import { addNotification } from '#notifications/notificationsSlice';
@@ -446,7 +446,6 @@ function formatAmount(amount, format) {
 function ScheduleDescription({ id }) {
   const { isNarrowWidth } = useResponsive();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
-  const format = useFormat();
   const scheduleQuery = useMemo(
     () => q('schedules').filter({ id }).select('*'),
     [id],
@@ -456,6 +455,7 @@ function ScheduleDescription({ id }) {
     statusLabels,
     isLoading: isSchedulesLoading,
   } = useSchedules({ query: scheduleQuery });
+  const format = useAccountFormat(schedules[0]?._account);
 
   if (isSchedulesLoading) {
     return null;
