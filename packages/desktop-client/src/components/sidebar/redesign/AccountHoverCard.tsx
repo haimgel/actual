@@ -16,6 +16,7 @@ import { View } from '@actual-app/components/view';
 import type { AccountEntity } from '@actual-app/core/types/models';
 
 import { BalanceHistoryGraph } from '#components/accounts/BalanceHistoryGraph';
+import { AccountCurrency } from '#components/fx/AccountCurrency';
 import { Notes } from '#components/Notes';
 import { useIsTestEnv } from '#hooks/useIsTestEnv';
 import { useNotes } from '#hooks/useNotes';
@@ -28,11 +29,16 @@ type AccountHoverCardProps = {
   children: ReactElement;
 };
 
-export function AccountHoverCard({
-  account,
-  isDisabled,
-  children,
-}: AccountHoverCardProps) {
+// The row's balance and the card's figures are in the account's currency
+export function AccountHoverCard(props: AccountHoverCardProps) {
+  return (
+    <AccountCurrency accountId={props.account.id}>
+      <HoverCard {...props} />
+    </AccountCurrency>
+  );
+}
+
+function HoverCard({ account, isDisabled, children }: AccountHoverCardProps) {
   const { t } = useTranslation();
   const isTestEnv = useIsTestEnv();
   const [showBalanceHistory, setShowBalanceHistory] = useSyncedPref(

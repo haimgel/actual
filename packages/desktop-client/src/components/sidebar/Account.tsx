@@ -23,6 +23,7 @@ import { css, cx } from '@emotion/css';
 import { useReopenAccountMutation, useUpdateAccountMutation } from '#accounts';
 import { BalanceHistoryGraph } from '#components/accounts/BalanceHistoryGraph';
 import { Link } from '#components/common/Link';
+import { AccountCurrency } from '#components/fx/AccountCurrency';
 import { Notes } from '#components/Notes';
 import { DropHighlight, useDraggable, useDroppable } from '#components/sort';
 import type { OnDragChangeCallback, OnDropCallback } from '#components/sort';
@@ -68,7 +69,18 @@ type AccountProps<FieldName extends SheetFields<'account'>> = {
   balanceTestId?: string;
 };
 
-export function Account<FieldName extends SheetFields<'account'>>({
+// An account's own figures are in its currency
+export function Account<FieldName extends SheetFields<'account'>>(
+  props: AccountProps<FieldName>,
+) {
+  return (
+    <AccountCurrency accountId={props.account?.id}>
+      <AccountRow {...props} />
+    </AccountCurrency>
+  );
+}
+
+function AccountRow<FieldName extends SheetFields<'account'>>({
   name,
   account,
   connected,

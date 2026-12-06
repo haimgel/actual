@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useContext, useEffect, useMemo } from 'react';
 
 import { evalArithmetic } from '@actual-app/core/shared/arithmetic';
 import { getCurrency } from '@actual-app/core/shared/currencies';
@@ -14,6 +14,7 @@ import {
 } from '@actual-app/core/shared/util';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
 
+import { CurrencyContext } from './useAccountCurrency';
 import { useSyncedPref } from './useSyncedPref';
 
 export type FormatType =
@@ -111,9 +112,10 @@ export function useFormat(): UseFormatResult {
     'currencySpaceBetweenAmountAndSymbol',
   );
 
+  const contextCurrency = useContext(CurrencyContext);
   const activeCurrency = useMemo(() => {
-    return getCurrency(defaultCurrencyCodePref || '');
-  }, [defaultCurrencyCodePref]);
+    return getCurrency(contextCurrency || defaultCurrencyCodePref || '');
+  }, [contextCurrency, defaultCurrencyCodePref]);
 
   const numberFormatConfig = useMemo(
     () =>

@@ -65,6 +65,7 @@ import {
 } from '@actual-app/core/shared/transactions';
 import {
   amountToCurrency,
+  amountToInteger,
   currencyToAmount,
   integerToCurrency,
   titleFirst,
@@ -88,6 +89,7 @@ import { CategoryAutocomplete } from '#components/autocomplete/CategoryAutocompl
 import { PayeeAutocomplete } from '#components/autocomplete/PayeeAutocomplete';
 import { TagAutocomplete } from '#components/autocomplete/TagAutocomplete';
 import { TransferDirectionIcon } from '#components/common/TransferDirectionIcon';
+import { AccountAmount } from '#components/fx/AccountCurrency';
 import { getStatusProps } from '#components/schedules/StatusBadge';
 import type { StatusTypes } from '#components/schedules/StatusBadge';
 import { DateSelect } from '#components/select/DateSelect';
@@ -109,6 +111,7 @@ import type {
   TableNavigator,
   TableProps,
 } from '#components/table';
+import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import {
   SchedulesProvider,
   useCachedSchedules,
@@ -204,11 +207,18 @@ export function useAmountColumnWidths(
   transactions: TransactionEntity[],
   balances: Record<TransactionEntity['id'], IntegerAmount> | null,
 ): AmountColumnWidths {
+  const currencyOf = useAccountCurrency();
+  // Room for each amount's symbol, which is no wider than its code
+  const withCode = (value: string, accountId: string | undefined) =>
+    [value, accountId && currencyOf(accountId)].filter(Boolean).join(' ');
   const debitCreditValues = transactions.map(t =>
-    integerToCurrency(Math.abs(t.amount ?? 0)),
+    withCode(integerToCurrency(Math.abs(t.amount ?? 0)), t.account),
   );
+  // Balances show only in a single account's register
   const balanceValues = balances
-    ? Object.values(balances).map(balance => integerToCurrency(balance))
+    ? Object.values(balances).map(balance =>
+        withCode(integerToCurrency(balance), transactions[0]?.account),
+      )
     : [];
 
   return {
@@ -1133,6 +1143,17 @@ const Transaction = memo(function Transaction({
     serializeTransaction(originalTransaction, showZeroInDeposit),
   );
   const isPreview = isPreviewId(transaction.id);
+  // Every amount carries its currency's symbol, so none reads as another
+  const currency = useAccountCurrency()(transaction.account);
+  const withSymbol = (value: string) =>
+    currency && value ? (
+      <AccountAmount
+        accountId={transaction.account}
+        value={amountToInteger(currencyToAmount(value) ?? 0)}
+      />
+    ) : (
+      value
+    );
 
   if (
     originalTransaction !== prevTransaction ||
@@ -2013,7 +2034,9 @@ const Transaction = memo(function Transaction({
             value={debit === '' && credit === '' ? amountToCurrency(0) : debit}
             formatter={value =>
               // reformat value so since we might have kept decimals
-              value ? amountToCurrency(currencyToAmount(value) || 0) : ''
+              withSymbol(
+                value ? amountToCurrency(currencyToAmount(value) || 0) : '',
+              )
             }
             valueStyle={valueStyle}
             textAlign="right"
@@ -2048,7 +2071,9 @@ const Transaction = memo(function Transaction({
             value={credit}
             formatter={value =>
               // reformat value so since we might have kept decimals
-              value ? amountToCurrency(currencyToAmount(value) || 0) : ''
+              withSymbol(
+                value ? amountToCurrency(currencyToAmount(value) || 0) : '',
+              )
             }
             valueStyle={valueStyle}
             textAlign="right"
@@ -2080,6 +2105,7 @@ const Transaction = memo(function Transaction({
                 ? ''
                 : integerToCurrency(runningBalance)
             }
+            formatter={withSymbol}
             valueStyle={{
               color:
                 runningBalance < 0

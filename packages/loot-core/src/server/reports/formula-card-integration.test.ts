@@ -193,7 +193,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
       });
 
       // FORMATCURRENCY places negative sign before currency symbol
-      expect(result).toBe('-$155.00');
+      expect(result).toBe('-US$155.00');
     });
 
     it('should calculate percentage from query results', async () => {
@@ -310,7 +310,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
       });
 
       // Query results: 250000 + 1000000 - 50000 = 1200000 cents = 12000 dollars
-      expect(result).toBe('$12,000.00');
+      expect(result).toBe('US$12,000.00');
     });
 
     it('should calculate ratios between multiple queries', async () => {
@@ -418,7 +418,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
       });
 
       // Income: 500000 cents = 5000 dollars
-      expect(result).toBe('Income: $5,000.00 | Needs: 40% | Wants: 20%');
+      expect(result).toBe('Income: US$5,000.00 | Needs: 40% | Wants: 20%');
     });
 
     it('should use conditional logic with query results', async () => {
@@ -489,10 +489,10 @@ describe('Formula Card - Integration Tests with Queries', () => {
       });
 
       // Income: 400000 cents = 4000 dollars, Expenses: -150000 cents = -1500 dollars
-      expect(result).toContain('Income: $4,000.00');
+      expect(result).toContain('Income: US$4,000.00');
       expect(result).toContain('\n');
-      expect(result).toContain('Expenses: -$1,500.00');
-      expect(result).toContain('Net: $2,500.00');
+      expect(result).toContain('Expenses: -US$1,500.00');
+      expect(result).toContain('Net: US$2,500.00');
     });
   });
 
@@ -535,7 +535,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
       });
 
       // Query result: -10000 cents = -100 dollars
-      expect(result).toBe('-$100.00');
+      expect(result).toBe('-US$100.00');
     });
 
     it('should compare different time periods', async () => {
@@ -595,7 +595,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
         Empty: queryResult,
       });
 
-      expect(result).toBe('$0.00');
+      expect(result).toBe('US$0.00');
     });
 
     it('should handle division by zero with IFERROR', async () => {
@@ -684,7 +684,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
         CreditCard: creditCardResult,
       });
 
-      expect(result).toBe('$16,250.00');
+      expect(result).toBe('US$16,250.00');
     });
 
     it('should use MAX and MIN with query results', async () => {
@@ -733,7 +733,7 @@ describe('Formula Card - Integration Tests with Queries', () => {
       });
 
       // MIN of -150, -250, -100 = -250 dollars
-      expect(result).toBe('Highest: -$250.00');
+      expect(result).toBe('Highest: -US$250.00');
     });
   });
 });

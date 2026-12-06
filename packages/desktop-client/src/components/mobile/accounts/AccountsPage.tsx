@@ -28,6 +28,7 @@ import { css } from '@emotion/css';
 import { useMoveAccountMutation, useSyncAndDownloadMutation } from '#accounts';
 import { isAccountFailedSync } from '#accounts/syncStatus';
 import { makeAmountFullStyle } from '#components/budget/util';
+import { AccountCurrency } from '#components/fx/AccountCurrency';
 import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
 import { MobilePageHeader, Page } from '#components/Page';
@@ -129,7 +130,15 @@ type AccountListItemProps = ComponentPropsWithoutRef<
   onSelect: (account: AccountEntity) => void;
 };
 
-function AccountListItem({
+function AccountListItem(props: AccountListItemProps) {
+  return (
+    <AccountCurrency accountId={props.value?.id}>
+      <AccountListItemRow {...props} />
+    </AccountCurrency>
+  );
+}
+
+function AccountListItemRow({
   isUpdated,
   isConnected,
   isPending,

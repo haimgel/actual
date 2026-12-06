@@ -32,7 +32,9 @@ import {
 
 import { makeAmountFullStyle } from '#components/budget/util';
 import { TransferDirectionIcon } from '#components/common/TransferDirectionIcon';
+import { AccountAmount } from '#components/fx/AccountCurrency';
 import { useAccount } from '#hooks/useAccount';
+import { useAccountCurrency } from '#hooks/useAccountCurrency';
 import { useCachedSchedules } from '#hooks/useCachedSchedules';
 import { useCategories } from '#hooks/useCategories';
 import { useDisplayPayee } from '#hooks/useDisplayPayee';
@@ -117,6 +119,7 @@ export function TransactionListItem({
       onPress(transaction!);
     },
   });
+  const currencyOf = useAccountCurrency();
 
   if (!transaction) {
     return null;
@@ -319,7 +322,15 @@ export function TransactionListItem({
                   ...textStyle,
                 }}
               >
-                {integerToCurrency(amount)}
+                {/* Every amount carries its currency's symbol */}
+                {currencyOf(transaction.account) ? (
+                  <AccountAmount
+                    accountId={transaction.account}
+                    value={amount}
+                  />
+                ) : (
+                  integerToCurrency(amount)
+                )}
               </Text>
               {showRunningBalance && runningBalance !== undefined && (
                 <Text
@@ -334,7 +345,14 @@ export function TransactionListItem({
                     }),
                   }}
                 >
-                  {integerToCurrency(runningBalance)}
+                  {currencyOf(transaction.account) ? (
+                    <AccountAmount
+                      accountId={transaction.account}
+                      value={runningBalance}
+                    />
+                  ) : (
+                    integerToCurrency(runningBalance)
+                  )}
                 </Text>
               )}
             </View>
