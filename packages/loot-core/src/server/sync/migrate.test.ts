@@ -22,7 +22,10 @@ afterEach(() => {
 });
 
 const tableSchema = schema.transactions;
-const fields = Object.keys(tableSchema);
+// Computed fields are never synced
+const fields = Object.keys(tableSchema).filter(
+  field => !(tableSchema[field] as { derived?: boolean }).derived,
+);
 
 function toInternalField(publicField) {
   return schemaConfig.views.transactions.fields[publicField];

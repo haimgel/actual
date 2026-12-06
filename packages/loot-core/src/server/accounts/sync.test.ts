@@ -2,6 +2,7 @@
 import * as asyncStorage from '#platform/server/asyncStorage';
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
+import { withoutFxFields } from '#server/fx/schema';
 import { post } from '#server/post';
 import * as requests from '#server/post';
 import { loadPrefs, savePrefs } from '#server/prefs';
@@ -36,8 +37,8 @@ beforeEach(async () => {
   await loadRules();
 });
 
-function getAllTransactions() {
-  return db.all<
+async function getAllTransactions() {
+  const rows = await db.all<
     db.DbViewTransactionInternal & { payee_name: db.DbPayee['name'] }
   >(
     `SELECT t.*, p.name as payee_name
@@ -46,6 +47,8 @@ function getAllTransactions() {
        ORDER BY date DESC, amount DESC, id
      `,
   );
+  // The fork's computed columns are not what these tests check
+  return rows.map(withoutFxFields);
 }
 
 async function prepareDatabase() {

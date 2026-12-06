@@ -1,5 +1,6 @@
 import { aqlQuery } from '#server/aql';
 import * as db from '#server/db';
+import { triggerFxChanges } from '#server/fx/budget';
 import * as sheet from '#server/sheet';
 import { resolveName } from '#server/spreadsheet/util';
 // @ts-strict-ignore
@@ -343,6 +344,7 @@ export function triggerBudgetChanges(oldValues, newValues) {
         }
       });
     });
+    triggerFxChanges(oldValues, newValues);
   } finally {
     sheet.endTransaction();
   }

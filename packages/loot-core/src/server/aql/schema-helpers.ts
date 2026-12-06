@@ -72,6 +72,9 @@ export function convertOutputType(value, type) {
       return fromDateRepr(value).slice(0, 4);
     case 'boolean':
       return value === 1;
+    case 'integer':
+      // A converted amount is computed unrounded so sums of it stay exact
+      return typeof value === 'number' ? Math.round(value) : value;
     case 'json':
     case 'json/fallback':
       try {
@@ -122,6 +125,11 @@ export function conform(
               obj,
             )}`,
           );
+        }
+
+        // Computed by a view: a read can return it, a write must not
+        if (fieldDesc.derived) {
+          return null;
         }
 
         if (isRequired(field, fieldDesc) && obj[field] == null) {

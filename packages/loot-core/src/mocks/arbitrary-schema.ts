@@ -95,7 +95,10 @@ export function flattenSortTransactions(arr) {
 }
 
 function tableArbitrary<
-  T extends Record<string, { type: string; required?: boolean }>,
+  T extends Record<
+    string,
+    { type: string; required?: boolean; derived?: boolean }
+  >,
   E extends Record<string, Arbitrary<unknown>>,
 >(
   tableSchema: T,
@@ -105,9 +108,12 @@ function tableArbitrary<
   const arb = fc.record(
     {
       ...Object.fromEntries<T>(
-        Object.entries(tableSchema).map(([name, field]) => {
-          return [name, typeArbitrary(field, name)] as const;
-        }),
+        Object.entries(tableSchema)
+          // Computed by the views, never written
+          .filter(([, field]) => !field.derived)
+          .map(([name, field]) => {
+            return [name, typeArbitrary(field, name)] as const;
+          }),
       ),
       // Override the amount to make it a smaller integer
       amount: fc.integer({ min: -1000000, max: 1000000 }),

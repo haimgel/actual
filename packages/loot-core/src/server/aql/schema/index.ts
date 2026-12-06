@@ -1,5 +1,11 @@
 // @ts-strict-ignore
 import type { SchemaConfig } from '#server/aql/compiler';
+import {
+  FX_ACCOUNT_JOIN,
+  fxSchema,
+  fxTransactionFields,
+  fxViewFields,
+} from '#server/fx/schema';
 
 function f(type: string, opts?: Record<string, unknown>) {
   return { type, ...opts };
@@ -54,6 +60,7 @@ export const schema = {
     tombstone: f('boolean'),
     schedule: f('id', { ref: 'schedules' }),
     raw_synced_data: f('string'),
+    ...fxTransactionFields,
     // subtransactions is a special field added if the table has the
     // `splits: grouped` option
   },
@@ -78,6 +85,7 @@ export const schema = {
     last_reconciled: f('string'),
     last_sync: f('string'),
     bank_sync_status: f('string'),
+    fx_currency: f('string'),
     account_group_id: f('id', { ref: 'account_groups' }),
   },
   account_groups: {
@@ -225,6 +233,7 @@ export const schema = {
     created_at: f('integer', { required: true }),
     tombstone: f('boolean'),
   },
+  ...fxSchema,
 };
 
 export const schemaConfig: SchemaConfig = {
@@ -391,6 +400,7 @@ export const schemaConfig: SchemaConfig = {
           payee: 'pm.targetId',
           category: `CASE WHEN _.isParent = 1 THEN NULL ELSE cm.transferId END`,
           amount: `IFNULL(_.amount, 0)`,
+          ...fxViewFields,
           parent_id: 'CASE WHEN _.isChild = 0 THEN NULL ELSE _.parent_id END',
         });
 
@@ -398,6 +408,7 @@ export const schemaConfig: SchemaConfig = {
           SELECT ${fields} FROM transactions _
           LEFT JOIN category_mapping cm ON cm.id = _.category
           LEFT JOIN payee_mapping pm ON pm.id = _.description
+          ${FX_ACCOUNT_JOIN}
           WHERE
            _.date IS NOT NULL AND
            _.acct IS NOT NULL AND

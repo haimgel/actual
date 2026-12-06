@@ -19,6 +19,7 @@ export type APIAccountEntity = Pick<AccountEntity, 'id' | 'name'> & {
   closed?: boolean;
   balance_current?: number | null;
   account_group_id?: string | null;
+  fx_currency?: string | null;
 };
 
 export const accountModel = {
@@ -32,11 +33,14 @@ export const accountModel = {
       closed: account.closed ? true : false,
       balance_current: account.balance_current ?? null,
       account_group_id: account.account_group_id ?? null,
+      fx_currency: account.fx_currency ?? null,
     };
   },
 
   fromExternal(account: APIAccountEntity) {
-    const result = { ...account } as unknown as AccountEntity;
+    // A currency is set only through fx-account-currency-set, which checks it
+    const { fx_currency: _currency, ...rest } = account;
+    const result = { ...rest } as unknown as AccountEntity;
     if ('offbudget' in account) {
       result.offbudget = account.offbudget ? 1 : 0;
     }

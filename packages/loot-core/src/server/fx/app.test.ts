@@ -1,0 +1,271 @@
+import { aqlQuery } from '#server/aql';
+import * as db from '#server/db';
+import { loadMappings } from '#server/db/mappings';
+import { q } from '#shared/query';
+
+import { app } from './app';
+
+async function setBase(value: string) {
+  await db.update('preferences', { id: 'defaultCurrencyCode', value });
+}
+
+async function addTransaction(
+  account: string,
+  date: string,
+  amount: number,
+  category: string | null = 'food',
+) {
+  return db.insertTransaction({ account, date, amount, category });
+}
+
+// amount_now is unrounded in SQL; AQL rounds it on output
+function converted(id: string) {
+  const row = db.firstSync<{
+    amount_base: number | null;
+    amount_now: number | null;
+  }>(
+    'SELECT amount_base, amount_now FROM v_transactions_internal_alive WHERE id = ?',
+    [id],
+  );
+  return (
+    row && {
+      ...row,
+      amount_now: row.amount_now == null ? null : Math.round(row.amount_now),
+    }
+  );
+}
+
+beforeEach(async () => {
+  await global.emptyDatabase()();
+  await loadMappings();
+  await db.insertAccount({ id: 'cad', name: 'Chequing' });
+  await db.insertAccount({ id: 'usd', name: 'Checking USD' });
+  await db.insertCategoryGroup({ id: 'income', name: 'Income', is_income: 1 });
+  await db.insertCategoryGroup({ id: 'expenses', name: 'Expenses' });
+  await db.insertCategory({ id: 'food', name: 'Food', cat_group: 'expenses' });
+  await setBase('CAD');
+  await app.handlers['fx-rates-set']({
+    rates: [
+      {
+        from_currency: 'USD',
+        to_currency: 'CAD',
+        date: '2024-01-01',
+        rate: 1.35,
+      },
+      {
+        from_currency: 'USD',
+        to_currency: 'CAD',
+        date: '2024-01-03',
+        rate: 1.4,
+      },
+    ],
+  });
+  await app.handlers['fx-account-currency-set']({ id: 'usd', currency: 'USD' });
+});
+
+describe('converted amounts', () => {
+  it('uses the latest rate strictly before the date, and the latest for now', async () => {
+    const second = await addTransaction('usd', '2024-01-02', -1000);
+    const third = await addTransaction('usd', '2024-01-03', -1000);
+    const fourth = await addTransaction('usd', '2024-01-04', -1000);
+
+    expect(converted(second)).toEqual({
+      amount_base: -1350,
+      amount_now: -1400,
+    });
+    // A rate dated the same day is not used yet, so nothing moves when it lands
+    expect(converted(third)).toEqual({ amount_base: -1350, amount_now: -1400 });
+    expect(converted(fourth)).toEqual({
+      amount_base: -1400,
+      amount_now: -1400,
+    });
+  });
+
+  it('keeps amounts in the base currency, and in accounts without a currency', async () => {
+    const id = await addTransaction('cad', '2024-01-02', -1234);
+    expect(converted(id)).toEqual({ amount_base: -1234, amount_now: -1234 });
+  });
+
+  it('uses the earliest rate before the first one', async () => {
+    const id = await addTransaction('usd', '2023-12-01', -1000);
+    expect(converted(id)?.amount_base).toBe(-1350);
+  });
+
+  it('inverts a pair stored the other way', async () => {
+    await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'CAD',
+          to_currency: 'EUR',
+          date: '2024-01-01',
+          rate: 0.68,
+        },
+      ],
+    });
+    await db.insertAccount({ id: 'eur', name: 'Cash EUR' });
+    await app.handlers['fx-account-currency-set']({
+      id: 'eur',
+      currency: 'EUR',
+    });
+    const id = await addTransaction('eur', '2024-01-02', -1000);
+    expect(converted(id)?.amount_base).toBe(Math.round(-1000 / 0.68));
+  });
+
+  it('ignores derived fields on write', async () => {
+    const id = await addTransaction('usd', '2024-01-02', -1000);
+    await db.updateTransaction({ id, amount: -2000, amount_base: 5 } as never);
+    expect(converted(id)?.amount_base).toBe(-2700);
+  });
+});
+
+describe('fx-rates-set', () => {
+  it('rejects only what cannot be a rate', async () => {
+    const result = await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-01-05',
+          rate: 0,
+        },
+        {
+          from_currency: 'usd',
+          to_currency: 'CAD',
+          date: '2024-01-05',
+          rate: 1,
+        },
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-02-30',
+          rate: 1,
+        },
+      ],
+    });
+    expect(result).toMatchObject({ error: 'invalid-rates' });
+    expect('detail' in result && result.detail).toHaveLength(3);
+
+    // A large move is still a rate
+    expect(
+      await app.handlers['fx-rates-set']({
+        rates: [
+          {
+            from_currency: 'USD',
+            to_currency: 'CAD',
+            date: '2024-01-05',
+            rate: 2.8,
+          },
+        ],
+      }),
+    ).toEqual({ added: 1, skipped: 0 });
+  });
+
+  it('rewrites a stored day only when told to', async () => {
+    expect(
+      await app.handlers['fx-rates-set']({
+        rates: [
+          {
+            from_currency: 'USD',
+            to_currency: 'CAD',
+            date: '2024-01-01',
+            rate: 9,
+          },
+        ],
+      }),
+    ).toEqual({ added: 0, skipped: 1 });
+    expect(
+      db.firstSync<{ rate: number }>('SELECT rate FROM fx_rates WHERE id = ?', [
+        'USD:CAD:20240101',
+      ])?.rate,
+    ).toBe(1.35);
+
+    await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-01-01',
+          rate: 1.36,
+        },
+      ],
+      overwrite: true,
+    });
+    expect(
+      db.firstSync<{ rate: number }>('SELECT rate FROM fx_rates WHERE id = ?', [
+        'USD:CAD:20240101',
+      ])?.rate,
+    ).toBe(1.36);
+  });
+
+  it('refuses the reverse of a stored pair', async () => {
+    expect(
+      await app.handlers['fx-rates-set']({
+        rates: [
+          {
+            from_currency: 'CAD',
+            to_currency: 'USD',
+            date: '2024-01-05',
+            rate: 0.7,
+          },
+        ],
+      }),
+    ).toEqual({ error: 'reverse-pair-stored', pair: 'CAD:USD' });
+  });
+});
+
+describe('fx-account-currency-set', () => {
+  it('refuses a change on an account with history', async () => {
+    await addTransaction('cad', '2024-01-02', -1000);
+    expect(
+      await app.handlers['fx-account-currency-set']({
+        id: 'cad',
+        currency: 'USD',
+      }),
+    ).toEqual({ error: 'account-has-transactions' });
+  });
+
+  it('refuses a currency without rates to the base', async () => {
+    await db.insertAccount({ id: 'gbp', name: 'GBP' });
+    expect(
+      await app.handlers['fx-account-currency-set']({
+        id: 'gbp',
+        currency: 'GBP',
+      }),
+    ).toEqual({ error: 'missing-rates' });
+  });
+
+  it('refuses a currency before a base is set', async () => {
+    await setBase('');
+    await db.insertAccount({ id: 'eur', name: 'EUR' });
+    expect(
+      await app.handlers['fx-account-currency-set']({
+        id: 'eur',
+        currency: 'EUR',
+      }),
+    ).toEqual({ error: 'no-base' });
+  });
+});
+
+describe('balances across currencies', () => {
+  it('converts the sum, so an account netting to 0 stays 0', async () => {
+    await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-01-05',
+          rate: 1.333333,
+        },
+      ],
+    });
+    for (const amount of [1001, 1001, 1001, -3003]) {
+      await addTransaction('usd', '2024-01-10', amount, null);
+    }
+    const { data } = await aqlQuery(
+      q('transactions')
+        .filter({ account: 'usd' })
+        .calculate({ $sum: '$amount_now' }),
+    );
+    expect(data).toBe(0);
+  });
+});
