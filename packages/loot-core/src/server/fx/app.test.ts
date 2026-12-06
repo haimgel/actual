@@ -300,6 +300,116 @@ describe('budget figures', () => {
   });
 });
 
+describe('fx-base-switch', () => {
+  function value<T>(sql: string) {
+    return db.firstSync<{ value: T }>(sql)?.value;
+  }
+
+  beforeEach(async () => {
+    await sheet.loadSpreadsheet(db);
+    await app.handlers['fx-rates-set']({
+      rates: [
+        {
+          from_currency: 'USD',
+          to_currency: 'CAD',
+          date: '2024-02-15',
+          rate: 1.5,
+        },
+      ],
+    });
+    await db.update('zero_budgets', {
+      id: '202401-food',
+      month: 202401,
+      category: 'food',
+      amount: 1400,
+      long_goal: 1,
+    });
+    await db.update('zero_budgets', {
+      id: '202402-food',
+      month: 202402,
+      category: 'food',
+      amount: 1500,
+    });
+    await db.update('zero_budget_months', { id: '2024-01', buffered: 700 });
+    await db.update('categories', {
+      id: 'food',
+      goal_def: JSON.stringify([
+        {
+          type: 'periodic',
+          amount: 500,
+          period: { period: 'month', amount: 1 },
+          starting: '2024-01-01',
+          limit: { amount: 300, hold: false, period: 'monthly' },
+        },
+        { type: 'schedule', adjustment: 15, adjustmentType: 'fixed' },
+        { type: 'percentage', percent: 10 },
+      ]),
+    });
+  });
+
+  it('converts each month at its last rate, automations at the latest', async () => {
+    expect(await app.handlers['fx-base-switch']({ currency: 'USD' })).toEqual(
+      {},
+    );
+
+    expect(
+      db.runQuery(
+        'SELECT id, amount, long_goal FROM zero_budgets ORDER BY id',
+        [],
+        true,
+      ),
+    ).toEqual([
+      { id: '202401-food', amount: 1000, long_goal: 1 },
+      { id: '202402-food', amount: 1000, long_goal: null },
+    ]);
+    expect(
+      value(
+        `SELECT buffered AS value FROM zero_budget_months WHERE id = '2024-01'`,
+      ),
+    ).toBe(500);
+    expect(
+      JSON.parse(
+        value(
+          `SELECT goal_def AS value FROM categories WHERE id = 'food'`,
+        ) as string,
+      ),
+    ).toMatchObject([
+      { amount: 333.33, limit: { amount: 200 } },
+      { adjustment: 10 },
+      { percent: 10 },
+    ]);
+    // An account without a currency keeps the old base
+    expect(
+      value(`SELECT fx_currency AS value FROM accounts WHERE id = 'cad'`),
+    ).toBe('CAD');
+    expect(
+      value(`SELECT value FROM preferences WHERE id = 'defaultCurrencyCode'`),
+    ).toBe('USD');
+  });
+
+  it('refuses a currency without a rate to the new base', async () => {
+    await db.insertAccount({ id: 'gbp', name: 'GBP' });
+    await db.update('accounts', { id: 'gbp', fx_currency: 'GBP' });
+    expect(await app.handlers['fx-base-switch']({ currency: 'USD' })).toEqual({
+      error: 'missing-rates',
+      detail: ['GBP'],
+    });
+
+    await db.deleteAccount({ id: 'gbp' });
+    expect(await app.handlers['fx-base-switch']({ currency: 'USD' })).toEqual(
+      {},
+    );
+  });
+});
+
+describe('fx-rates-latest', () => {
+  it('gives each account currency its latest rate to the base', async () => {
+    expect(await app.handlers['fx-rates-latest']()).toEqual([
+      { currency: 'USD', rate: 1.4, date: '2024-01-03' },
+    ]);
+  });
+});
+
 describe('transfers across currencies', () => {
   beforeEach(async () => {
     await db.insertPayee({ name: '', transfer_acct: 'cad' });

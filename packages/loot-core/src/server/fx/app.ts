@@ -2,11 +2,13 @@
 // warns: these writes fail silently otherwise. See MULTI_CURRENCY.md.
 import { createApp } from '#server/app';
 import * as db from '#server/db';
+import { fromDateRepr } from '#server/models';
 import { mutator } from '#server/mutators';
 import { batchMessages } from '#server/sync';
 import * as monthUtils from '#shared/months';
 
 import { getBaseCurrency, getRate, isCurrencyCode, rateId } from './rates';
+import { switchBase } from './switch';
 
 export type FxRateInput = {
   from_currency: string;
@@ -19,11 +21,15 @@ export type FxRateInput = {
 export type FxHandlers = {
   'fx-rates-set': typeof setRates;
   'fx-account-currency-set': typeof setAccountCurrency;
+  'fx-base-switch': typeof switchBase;
+  'fx-rates-latest': typeof latestRates;
 };
 
 export const app = createApp<FxHandlers>();
 app.method('fx-rates-set', mutator(setRates));
 app.method('fx-account-currency-set', mutator(setAccountCurrency));
+app.method('fx-base-switch', mutator(switchBase));
+app.method('fx-rates-latest', latestRates);
 
 function validateRate(input: FxRateInput): string | null {
   if (
@@ -150,4 +156,44 @@ async function setAccountCurrency({
 
   await db.update('accounts', { id, fx_currency: currency });
   return {};
+}
+
+// The latest stored rate of each account currency against the base, so
+// Settings can show what every converted figure rests on and how current it is.
+async function latestRates(): Promise<
+  Array<{ currency: string; rate: number | null; date: string | null }>
+> {
+  const base = getBaseCurrency();
+  if (!base) {
+    return [];
+  }
+  const currencies = db.runQuery<{ fx_currency: string }>(
+    `SELECT DISTINCT fx_currency FROM accounts
+      WHERE tombstone = 0 AND fx_currency IS NOT NULL AND fx_currency != ?
+      ORDER BY fx_currency`,
+    [base],
+    true,
+  );
+  return currencies.map(({ fx_currency: currency }) => {
+    const row = db.firstSync<{
+      from_currency: string;
+      rate: number;
+      date: number;
+    }>(
+      `SELECT from_currency, rate, date FROM fx_rates
+        WHERE tombstone = 0
+          AND ((from_currency = ? AND to_currency = ?)
+            OR (from_currency = ? AND to_currency = ?))
+        ORDER BY date DESC LIMIT 1`,
+      [currency, base, base, currency],
+    );
+    if (!row) {
+      return { currency, rate: null, date: null };
+    }
+    return {
+      currency,
+      rate: row.from_currency === currency ? row.rate : 1 / row.rate,
+      date: fromDateRepr(row.date),
+    };
+  });
 }
