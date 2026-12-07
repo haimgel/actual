@@ -14,11 +14,11 @@ import { getScheduledAmount } from '@actual-app/core/shared/schedules';
 import type { ScheduleEntity } from '@actual-app/core/types/models';
 import type { WithRequired } from '@actual-app/core/types/util';
 
+import { useAccountFormat } from '#components/fx/AccountCurrency';
 import { ActionableGridListItem } from '#components/mobile/ActionableGridListItem';
 import { StatusBadge } from '#components/schedules/StatusBadge';
 import { DisplayId } from '#components/util/DisplayId';
 import { useDateFormat } from '#hooks/useDateFormat';
-import { useFormat } from '#hooks/useFormat';
 
 type SchedulesListItemProps = {
   onDelete: () => void;
@@ -33,7 +33,7 @@ export function SchedulesListItem({
   ...props
 }: SchedulesListItemProps) {
   const { t } = useTranslation();
-  const format = useFormat();
+  const format = useAccountFormat(schedule._account);
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
   const amount = getScheduledAmount(schedule._amount);

@@ -103,7 +103,7 @@ function format(
   }
 }
 
-export function useFormat(): UseFormatResult {
+export function useFormat(currencyCode?: string | null): UseFormatResult {
   const [numberFormatPref] = useSyncedPref('numberFormat');
   const [hideFractionPref] = useSyncedPref('hideFraction');
   const [defaultCurrencyCodePref] = useSyncedPref('defaultCurrencyCode');
@@ -114,8 +114,10 @@ export function useFormat(): UseFormatResult {
 
   const contextCurrency = useContext(CurrencyContext);
   const activeCurrency = useMemo(() => {
-    return getCurrency(contextCurrency || defaultCurrencyCodePref || '');
-  }, [contextCurrency, defaultCurrencyCodePref]);
+    return getCurrency(
+      currencyCode || contextCurrency || defaultCurrencyCodePref || '',
+    );
+  }, [currencyCode, contextCurrency, defaultCurrencyCodePref]);
 
   const numberFormatConfig = useMemo(
     () =>

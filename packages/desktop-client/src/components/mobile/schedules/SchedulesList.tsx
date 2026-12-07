@@ -8,7 +8,6 @@ import { View } from '@actual-app/components/view';
 import type { ScheduleStatusType } from '@actual-app/core/shared/schedules';
 import type { ScheduleEntity } from '@actual-app/core/types/models';
 
-import { AccountCurrency } from '#components/fx/AccountCurrency';
 import { ActionableGridListItem } from '#components/mobile/ActionableGridListItem';
 import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 
@@ -123,14 +122,12 @@ export function SchedulesList({
                 </View>
               </ActionableGridListItem>
             ) : (
-              <AccountCurrency accountId={item._account}>
-                <SchedulesListItem
-                  value={item}
-                  status={statuses.get(item.id) || 'scheduled'}
-                  onAction={() => onSchedulePress(item)}
-                  onDelete={() => onScheduleDelete(item)}
-                />
-              </AccountCurrency>
+              <SchedulesListItem
+                value={item}
+                status={statuses.get(item.id) || 'scheduled'}
+                onAction={() => onSchedulePress(item)}
+                onDelete={() => onScheduleDelete(item)}
+              />
             )
           }
         </GridList>
