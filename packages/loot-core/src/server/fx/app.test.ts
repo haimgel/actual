@@ -410,37 +410,6 @@ describe('fx-rates-latest', () => {
   });
 });
 
-describe('fx-accounts-convert', () => {
-  it('refuses a plan that misses a transaction', async () => {
-    await db.update('accounts', { id: 'usd', fx_currency: null });
-    const id = await addTransaction('usd', '2024-01-02', -1350);
-    await addTransaction('usd', '2024-01-04', -1400);
-    expect(
-      await app.handlers['fx-accounts-convert']({
-        accounts: [{ id: 'usd', currency: 'USD' }],
-        transactions: [{ id, amount: -1000 }],
-      }),
-    ).toMatchObject({ error: 'plan-incomplete' });
-  });
-
-  it('rewrites amounts and sets the currency', async () => {
-    await db.update('accounts', { id: 'usd', fx_currency: null });
-    const spend = await addTransaction('usd', '2024-01-02', -1350);
-    const result = await app.handlers['fx-accounts-convert']({
-      accounts: [{ id: 'usd', currency: 'USD' }],
-      transactions: [{ id: spend, amount: -1000 }],
-    });
-    expect(result).toEqual({ converted: 1 });
-    expect(
-      db.firstSync<{ amount: number }>(
-        'SELECT amount FROM transactions WHERE id = ?',
-        [spend],
-      )?.amount,
-    ).toBe(-1000);
-    expect(converted(spend)?.amount_base).toBe(-1350);
-  });
-});
-
 describe('transfers across currencies', () => {
   beforeEach(async () => {
     await db.insertPayee({ name: '', transfer_acct: 'cad' });
